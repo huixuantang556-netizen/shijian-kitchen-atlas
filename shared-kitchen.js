@@ -14,7 +14,7 @@
   const stored=read(key);
   let room=valid(stored?.token)?{token:stored.token,answers:stored.answers||{},pending:stored.pending||{},conflicts:stored.conflicts||{}}:null;
   let busy=false, online=false, message='', persistFailed=false;
-  const oldOwned=moveOwned;
+  const oldOwned=moveOwned, oldPanel=familyPanelCloud54;
   const current=id=>({...blank,...(room?.answers[id]||{}),...(room?.pending[id]||{})});
   const fields=x=>JSON.stringify([x.status,x.qty||'',x.note||'']);
   const activeRows=()=>familyTools51().filter(x=>allowed.has(x.id));
