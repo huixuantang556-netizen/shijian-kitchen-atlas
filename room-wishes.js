@@ -149,7 +149,7 @@ const baseParty=party;
 party=function(){const ids=selected('party',0);return '<div class="rwParty"><button class="secondary" onclick="rwSelectMeal(\'party\')">'+safe(ids.length?personNames(ids).join('、'):t('选择用餐成员','Choose diners'))+' ›</button></div>'+baseParty()};
 const style=document.createElement('style');style.textContent='.rwPanel{border:1px solid #d7d8cb;border-radius:14px;padding:14px;margin:10px 0;background:#fffefa}.rwPanel input{border:1px solid #c9cbbf;border-radius:9px;padding:9px 10px;font:inherit;max-width:100%;color:#254b38;background:white}.rwPanel input[type=search]{width:100%}.rwRow,.rwMeta,.rwFoot,.rwPeople{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.rwMeta{justify-content:space-between;margin:10px 0}.rwGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rwDish{position:relative;text-align:left;border:1px solid #d7d8cb;border-radius:11px;overflow:hidden;background:#fffefa;line-height:1.3;min-width:0}.rwDish img{aspect-ratio:1.5;object-fit:cover}.rwDish b{display:block;padding:8px;font-size:13px;overflow-wrap:anywhere}.rwDish.on,.rwPerson.on{border-color:#28503a;box-shadow:inset 0 0 0 2px #28503a;background:#e9f0e7}.rwTick{position:absolute;top:5px;right:5px;border-radius:30px;background:white;color:#214832;font-weight:bold;padding:4px 9px}.rwFoot{position:sticky;bottom:0;background:#fffefa;padding:10px 0;margin-top:6px;border-top:1px solid #ddd}.rwMember{margin:8px 0;padding:10px}.rwLikes{display:flex;flex-wrap:wrap;gap:5px}.rwLikes span{background:#edf0e7;border-radius:7px;padding:3px 7px;font-size:13px}.rwPerson,.rwDiners,.rwNav{padding:7px 11px;border-radius:9px;border:1px solid #bdc8b9;color:#28503c;background:#f0f3eb;font-size:13px;font-weight:600}.rwDiners{display:block;margin:5px 0 0;max-width:100%;text-wrap:wrap;text-align:left}.rwParty{margin:10px 0}.rwSync{color:#28503a;font-weight:bold}.rwLanguage{margin:16px 0}.rwLanguage .on{background:#284b38;color:white}.rwLanguage p{font-size:13px}.rwLanguage button{margin-right:8px}@media(max-width:600px){.rwGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.rwPanel{padding:10px}.rwFoot .primary{white-space:normal}}';
 document.head.append(style);
-window.rwSetLanguage=v=>{lang=v;put(langKey,v);if(v==='zh')restoreHeader();document.documentElement.lang=v==='en'?'en':'zh-CN';if(pop.open)pop.close();render()};
+window.rwSetLanguage=v=>{lang=v;put(langKey,v);if(v==='zh')restoreHeader();document.documentElement.lang=v==='en'?'en':'zh-CN';document.title=v==='en'?'Shijian · Kitchen atlas':'食间 · 厨艺地图';if(pop.open)pop.close();render()};
 function languagePanel(){return '<section class="rwPanel rwLanguage"><h3>'+t('显示语言','Display language')+'</h3><button class="secondary '+(lang==='zh'?'on':'')+'" onclick="rwSetLanguage(\'zh\')">简体中文</button><button class="secondary '+(lang==='en'?'on':'')+'" onclick="rwSetLanguage(\'en\')">English</button><p>'+t('英文版覆盖主要界面、菜谱、备料、食材与原理课程；部分旧版说明仍在逐项核对。','English covers the main interface, recipes, ingredients, preparation and core cooking lessons. Some legacy and dynamically generated instructions are still being reviewed. UK, Australian and US shopping terms are included where they differ.')+'</p></section>'}
 const baseRender=render;
 render=function(...a){const result=baseRender.apply(this,a);if(view===2&&!document.querySelector('.rwLanguage'))main.insertAdjacentHTML('afterbegin',languagePanel());return result};
@@ -162,10 +162,28 @@ for(const [zh,en] of Object.entries(window.rwEnglishSteps?.exact||{}))exact.set(
 for(const [zh,en] of Object.entries(window.rwReviewedEnglish?.exact||{}))exact.set(zh,en);
 // Keep catalogue keys, option values and stored room data in their original language.
 for(const [i,c] of catalog.entries())if(c?.name&&tool(i)&&!exact.has(c.name))exact.set(c.name,moveEnglish(i));
+// Accept typography variations of reviewed translations, not approximate wording.
+const normEN=s=>String(s).replace(/　/g,' ').replace(/\s+/g,' ').replace(/\s*([。！？；])$/,'').replace(/[（]/g,'(').replace(/[）]/g,')').trim();
+const normalizedEN=new Map(),ambiguousEN=new Set();
+for(const [zh,en] of exact){const key=normEN(zh);if(normalizedEN.has(key)&&normalizedEN.get(key)!==en){ambiguousEN.add(key);normalizedEN.delete(key)}else if(!ambiguousEN.has(key))normalizedEN.set(key,en)}
+function reviewedLookup(s){return window.rwReviewedRender?.uiLabel(s)||exact.get(s)||normalizedEN.get(normEN(s))}
 function stepText(k,depth=0){
  if(depth>8||!k)return null;
  const review=window.rwReviewedRender;
- const lookup=v=>!/[\u3400-\u9fff]/.test(v)?v:exact.get(v)||review?.prep(v)||review?.list(v)||review?.interfaceText?.(v)||stepText(v,depth+1);
+ const direct=reviewedLookup(k);if(direct)return direct;
+ // Original single-paragraph instructions may also appear in the meal schedule.
+ // Join only fully reviewed action clauses, preserving their original order.
+ if(k.length>12){
+  // Prefer the longest complete reviewed sentences; only compose if all text is covered.
+  const marks=[...k.matchAll(/[。！？；]\s*/g)].map(m=>m.index+m[0].length);
+  if(marks.length>1||marks.some(x=>x<k.length)){
+   const ends=[...new Set([...marks,k.length])].sort((a,b)=>b-a),memo=new Map();
+   const joinFrom=i=>{if(i===k.length)return '';if(memo.has(i))return memo.get(i);for(const end of ends){if(end<=i)continue;const en=reviewedLookup(k.slice(i,end).trim());if(!en)continue;const tail=joinFrom(end);if(tail!==null){const val=en+(tail?' '+tail:'');memo.set(i,val);return val}}memo.set(i,null);return null};
+   const result=joinFrom(0);if(result)return result;
+  }
+  if(typeof splitAction74==='function'){const clauses=splitAction74(k);if(clauses.length>1){const values=clauses.map(x=>reviewedLookup(x));if(values.every(Boolean))return values.join(' ')}}
+ }
+ const lookup=v=>!/[\u3400-\u9fff]/.test(v)?v:reviewedLookup(v)||review?.prep(v)||review?.list(v)||review?.interfaceText?.(v)||stepText(v,depth+1);
  const ui=review?.uiText?.(k,lookup);if(ui)return ui;
  const viewRecipe=k.match(/^查看(.+?)的(\d+)种做法$/);
  if(viewRecipe){const en=lookup(viewRecipe[1]);if(en)return 'View '+viewRecipe[2]+' methods for '+en}
@@ -183,6 +201,7 @@ function stepText(k,depth=0){
  if(parenthetical){const left=lookup(parenthetical[1]),right=lookup(parenthetical[2]);if(left&&right)return left===right?left:left+' ('+right+')'}
  const fig=k.match(/^([·•]\s*)(.+)$/);
  if(fig){const en=lookup(fig[2].trim());if(en)return fig[1]+en}
+ for(const [re,sep] of [[/\s*→\s*/,' → '],[/\s*＋\s*/,' + '],[/\s*\/\s+/,' / ']]){const pieces=k.split(re);if(pieces.length>1){const v=pieces.map(lookup);if(v.every(Boolean))return v.join(sep)}}
  const parts=k.split(/\s+·\s+/);
  if(parts.length>1){const values=parts.map(lookup);if(values.every(Boolean))return values.join(' · ')}
  const sourceImage=k.match(/^(.+?)示意图?$/);
@@ -196,6 +215,13 @@ function stepText(k,depth=0){
  const ref=k.match(/^(K2-CUL-\d+\s*·\s*)(.+)$/);
  if(ref){const en=lookup(ref[2]);if(en)return ref[1]+en}
  return review?.prep(k)||review?.list(k)||review?.interfaceText?.(k)||null;
+}
+// The exporter uses the same reviewed text without changing stored values or the DOM.
+window.rwLocaliseText=s=>lang==='en'?(reviewedLookup(String(s))||stepText(String(s))||String(s)):String(s);
+// Native browser prompts bypass DOM localisation; localise messages but keep return values unchanged.
+for(const key of ['alert','confirm','prompt']){
+ const native=window[key];if(typeof native!=='function')continue;
+ window[key]=function(message,...args){return native.call(window,window.rwLocaliseText(message),...args)};
 }
 // The visible title is localised; modal navigation continues to use the original title.
 function originalModalTitle(){
@@ -211,9 +237,9 @@ const originalCloseAddPicker=closeAddPicker79;
 closeAddPicker79=function(...args){restoreModalTitle();return originalCloseAddPicker.apply(this,args)};
 function translate(root){
  if(lang!=='en'||!root)return;
- for(const el of root.querySelectorAll('[aria-label],[title],[alt],[placeholder]')){if(el.closest('.rwPanel,.rwDish,.rwDiners,.rwParty'))continue;for(const a of ['aria-label','title','alt','placeholder']){const raw=el.getAttribute(a);if(!raw||!/[\u3400-\u9fff]/.test(raw))continue;const k=raw.trim(),en=window.rwReviewedRender?.uiLabel(k)||exact.get(k)||stepText(k);if(en&&en!==raw){const prev=translatedAttrs.get(el)||{};if(!(a in prev))prev[a]=raw;translatedAttrs.set(el,prev);el.setAttribute(a,en)}}}
+ for(const el of root.querySelectorAll('[aria-label],[title],[alt],[placeholder]')){if(el.closest('.rwPanel,.rwDish,.rwDiners,.rwParty'))continue;for(const a of ['aria-label','title','alt','placeholder']){const raw=el.getAttribute(a);if(!raw||!/[\u3400-\u9fff]/.test(raw))continue;const k=raw.trim(),en=reviewedLookup(k)||stepText(k);if(en&&en!==raw){const prev=translatedAttrs.get(el)||{};if(!(a in prev))prev[a]=raw;translatedAttrs.set(el,prev);el.setAttribute(a,en)}}}
  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
- while(n=w.nextNode()){const p=n.parentElement;if(!p||p.closest('.rwPanel,.rwDish,.rwDiners,.rwParty,script,style,textarea,input'))continue;const raw=n.nodeValue,k=raw.trim();if(!/[\u3400-\u9fff]/.test(k))continue;const en=window.rwReviewedRender?.uiLabel(k)||exact.get(k)||stepText(k);if(en&&en!==k){
+ while(n=w.nextNode()){const p=n.parentElement;if(!p||p.closest('.rwPanel,.rwDish,.rwDiners,.rwParty,script,style,textarea,input'))continue;const raw=n.nodeValue,k=raw.trim();if(!/[\u3400-\u9fff]/.test(k))continue;const en=reviewedLookup(k)||stepText(k);if(en&&en!==k){
   // A select with an implicit value must retain the original value for event handlers.
   if(p.tagName==='OPTION'&&!p.hasAttribute('value'))p.setAttribute('value',p.value);
   if(!translated.has(n))translated.set(n,raw);n.nodeValue=raw.replace(k,window.rwReviewedRender?.temperatures(en)||en)
@@ -223,7 +249,7 @@ function translate(root){
 function headingEnglish(root){
  if(lang!=='en'||!root)return;
  for(const h of root.querySelectorAll('h1')) {
-  const headings={'一周菜单':'Weekly meal plan','WeeklyMeal plan':'Weekly meal plan','临时一餐':'One-off meal','One-offmeal':'One-off meal','备料与采购':'Prep and shopping','备料与Shopping':'Prep and shopping','Prep andShopping':'Prep and shopping','本周实操':'This week’s cooking practice','本周Practice':'This week’s cooking practice','This week’sPractice':'This week’s cooking practice','我的冷冻库':'My freezer','我的Freezer':'My freezer','提前备菜':'Meal prep','AdvanceMeal prep':'Meal prep','我的菜谱':'Recipe library','我的菜谱库':'Recipe library','我的Recipe library':'Recipe library','我的Recipes':'Recipe library','我的厨房':'My kitchen','我的Kitchen':'My kitchen','原理课堂':'Cooking lessons','CookingLessons':'Cooking lessons','Chinese dumplings and bunsScience':'The science of Chinese dough and dumplings','Chinese dumplings and buns Science':'The science of Chinese dough and dumplings','中式面点科学':'The science of Chinese dough and dumplings','阅读Settings':'Reading settings','ReadingSettings':'Reading settings','Reading Settings':'Reading settings'};
+  const headings={'Build your ownNoodles':'Build your own noodles','Build your ownSushi':'Build your own sushi','一周菜单':'Weekly meal plan','WeeklyMeal plan':'Weekly meal plan','临时一餐':'One-off meal','One-offmeal':'One-off meal','备料与采购':'Prep and shopping','备料与Shopping':'Prep and shopping','Prep andShopping':'Prep and shopping','本周实操':'This week’s cooking practice','本周Practice':'This week’s cooking practice','This week’sPractice':'This week’s cooking practice','我的冷冻库':'My freezer','我的Freezer':'My freezer','提前备菜':'Meal prep','AdvanceMeal prep':'Meal prep','我的菜谱':'Recipe library','我的菜谱库':'Recipe library','我的Recipe library':'Recipe library','我的Recipes':'Recipe library','我的厨房':'My kitchen','我的Kitchen':'My kitchen','原理课堂':'Cooking lessons','CookingLessons':'Cooking lessons','Chinese dumplings and bunsScience':'The science of Chinese dough and dumplings','Chinese dumplings and buns Science':'The science of Chinese dough and dumplings','中式面点科学':'The science of Chinese dough and dumplings','阅读Settings':'Reading settings','ReadingSettings':'Reading settings','Reading Settings':'Reading settings'};
   const k=h.textContent.trim(),en=headings[k];
   if(en&&k!==en)h.textContent=en;
  }
@@ -238,7 +264,7 @@ function translatePage(){
 }
 const observer=new MutationObserver(()=>{if(pending||lang!=='en')return;pending=true;queueMicrotask(()=>{pending=false;translatePage()})});
 observer.observe(document.body,watch);
-document.documentElement.lang=lang==='en'?'en':'zh-CN';
+document.documentElement.lang=lang==='en'?'en':'zh-CN';document.title=lang==='en'?'Shijian · Kitchen atlas':'食间 · 厨艺地图';
 render();translatePage();
 const token=location.hash.match(/^#wish=([a-f0-9]{64})$/)?.[1];
 if(token){history.replaceState(null,'',location.pathname+location.search);inviteToken=token;
