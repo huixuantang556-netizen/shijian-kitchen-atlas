@@ -4,7 +4,7 @@
   'use strict';
   const api='https://shijian-kitchen-atlas-26.grassy-lamb-0152.chatgpt.site/api/shared-kitchen';
   const key='shijian.shared-kitchen.v1';
-  const base='https://huixuantang556-netizen.github.io/shijian-kitchen-atlas/?v=kitchen1';
+  const base='https://huixuantang556-netizen.github.io/shijian-kitchen-atlas/?v=room1';
   const statuses=['待确认','已有','没有'];
   const allowed=new Set('14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 36 37 72 73 74 75 76 140 141 142 148 154 155 179 180 181 183 184 186 201 pressure'.split(' '));
   const local=()=>read('home.family.tools.v1')||{};
