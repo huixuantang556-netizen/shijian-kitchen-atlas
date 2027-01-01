@@ -139,6 +139,18 @@ html[lang="en"] .stepJump button {flex:1 1 0;line-height:1.25;}
   html[lang="en"] .librarySearchRow67 .secondary {justify-self:start;min-height:40px;}
 }
 
+@media (max-width:600px) {
+  html[lang="en"] main .bunLink {display:grid;grid-template-columns:60px minmax(0,1fr);gap:9px;align-items:start;}
+  html[lang="en"] main .bunLink>span {min-width:0;}
+  html[lang="en"] main .bunLink>b {grid-column:2;margin-left:0;justify-self:start;line-height:1.4;}
+  html[lang="en"] main .bunLink strong {line-height:1.35;}
+}
+@media (max-width:430px) {
+  html[lang="en"] main .shop.row:has(>button[aria-pressed]) {flex-wrap:wrap;gap:10px;}
+  html[lang="en"] main .shop.row:has(>button[aria-pressed])>b {flex:1 1 100%;}
+  html[lang="en"] main .shop.row:has(>button[aria-pressed])>button {flex:0 1 auto;min-width:0;white-space:normal;}
+}
+
 </style>
 <header><nav><div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="#b83d25"/><path d="M8 21H36Q32 33 22 33Q12 33 8 21M16 35H28" fill="#fff9eb" stroke="#fff9eb" stroke-width="2"/><path d="M12 18L33 8M17 18L36 12" stroke="#fff9eb" stroke-width="2.2" stroke-linecap="round"/></svg>食间<small>厨艺地图</small></div><button onclick="go(0)" aria-label="每周选菜"><span>每周选菜</span><i>选菜</i></button><button onclick="go(16)" aria-label="菜谱库"><span>菜谱库</span><i>菜谱</i></button><button onclick="go(5)" aria-label="原理课堂"><span>原理课堂</span><i>课堂</i></button><button onclick="go(3)" aria-label="备料采购"><span>备料采购</span><i>采购</i></button><button onclick="go(4)" aria-label="我的厨房"><span>我的厨房</span><i>厨房</i></button><button onclick="go(1)" aria-label="本周实操"><span>本周实操</span><i>实操</i></button><button onclick="go(2)" aria-label="设置"><span>设置</span><i>设置</i></button></nav></header>
 <main><section id="atlas-loading" role="status" style="max-width:420px;margin:12vh auto;text-align:center;padding:24px"><h1 style="font-size:23px;color:#294d3c;margin:0 0 10px">食间 · 厨艺地图</h1><p id="atlas-loading-text">正在准备菜谱和厨房清单…</p><p style="font-size:14px;color:#666">GitHub 备用版 · 本机保存 · 网络较慢时，请稍等。</p><a href="https://huixuantang556-netizen.github.io/shijian-kitchen-atlas/" style="font-size:15px;color:#a93f2a;text-decoration:underline">重新加载</a></section></main><dialog id="pop"><div class="bar row"><div><button id="returnBox" hidden onclick="stepOut()"></button><h3 id="heading"></h3></div><button class="close" aria-label="关闭" onclick="stepOut()">×</button></div><div class="inner" id="body"></div></dialog>
@@ -153,4 +165,22 @@ html[lang="en"] .stepJump button {flex:1 1 0;line-height:1.25;}
 <script defer src="https://huixuantang556-netizen.github.io/shijian-kitchen-atlas/bbq-grill.js?v=6"></script>
 <script defer src="https://huixuantang556-netizen.github.io/shijian-kitchen-atlas/room-wishes.js?v=en20270101f"></script>
 <script defer src="https://huixuantang556-netizen.github.io/shijian-kitchen-atlas/offline-cache.js?v=2"></script>
+<script id="responsive-step-language-v1">
+document.addEventListener('DOMContentLoaded',function(){
+ const dialog=document.querySelector('dialog#pop');
+ if(!dialog)return;
+ const labels={'看备料':'View prep','上一步':'Previous','开始步骤':'Start steps','下一步':'Next step','看要点':'Key points','回到开头':'Back to top','要点':'Key points'};
+ function localizeStepNavigation(){
+  if(document.documentElement.lang!=='en')return;
+  const bar=dialog.querySelector('.stepJump');if(!bar)return;
+  for(const node of bar.children){
+   const old=node.textContent.trim();
+   const replacement=labels[old]||old.replace(/^准备\s*\/\s*(\d+)$/,'Prep / $1');
+   if(replacement!==old)node.textContent=replacement;
+  }
+ }
+ new MutationObserver(localizeStepNavigation).observe(dialog,{subtree:true,childList:true,characterData:true});
+ localizeStepNavigation();
+});
+</script>
 </html>
