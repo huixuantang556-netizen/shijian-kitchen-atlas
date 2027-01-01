@@ -13,6 +13,7 @@ let modalMode='',inviteToken=null;
 if(!valid(room?.token)||!valid(room?.memberKey)) room=null;
 if(room)members=Array.isArray(room.members)?room.members:[];
 const t=(zh,en)=>lang==='en'?en:zh;
+for(const [d,en] of Object.entries(window.rwEnglishNames||{}))english[d]=en;
 const dishName=d=>t(names[d]||'未知菜品',window.rwEnglishNames?.[d]||english[d]||names[d]||'Unknown dish');
 const title=()=>t('室友许愿单','Roommate wishlists');
 const availableIds=()=>libraryIds67().filter(d=>recipes[d]&&names[d]&&!isCustom(d));
@@ -72,33 +73,44 @@ window.rwSave=async()=>{if(working||!room)return;if(!name.trim()){document.query
 window.rwOther=()=>{if(!room)return;room.memberKey=random();room.mine='';mine='';put(prefix,room);beginEdit();renderRoom()};
 window.rwLeave=()=>{if(!confirm(t('退出后本设备不再显示该组口味，其他人数据仍保留。','Leave this group on this device? Other members’ wishlists remain.')))return;room=null;members=[];mine='';partyPicks=[];put(prefix,null);renderRoom();render()};
 function attendanceKey(i){return prefix+'.attend.'+room?.token+'.'+stamp+'.'+i}
-function attendance(i){return room?get(attendanceKey(i),[]).filter(id=>members.some(m=>m.id===id)):[]}
-function selected(kind,i){return kind==='party'?partyPicks.filter(id=>members.some(m=>m.id===id)):attendance(i)}
-const personNames=ids=>members.filter(m=>ids.includes(m.id)).map(m=>m.name);
+const selfId='personal-preferences';
+const isMember=id=>id===selfId||members.some(m=>m.id===id);
+function attendance(i){return room?get(attendanceKey(i),[]).filter(isMember):[]}
+function selected(kind,i){return kind==='party'?partyPicks.filter(isMember):attendance(i)}
+const personNames=ids=>ids.map(id=>id===selfId?t('我','Me'):members.find(m=>m.id===id)?.name).filter(Boolean);
 function votes(ids){const map=new Map();members.filter(m=>ids.includes(m.id)).forEach(m=>new Set(m.dishes).forEach(d=>{if(hasId(d))map.set(d,(map.get(d)||0)+1)}));return map}
-function eligible(d){return hasId(d)&&autoEligible(d)&&!hasCucumber(d)&&!pizzaDish(d)}
+function eligible(d,ids){
+ if(!hasId(d)||pizzaDish(d))return false;
+ const own=ids.includes(selfId)||ids.includes(mine);
+ if(own&&(pref66(d)===3||hasCucumber(d)))return false;
+ const tools=needs(d).filter(tool);
+ if(tools.some(id=>state(id)===1))return false;
+ if((recipes[d].fire||needsFry(d)||tools.includes(14))&&tools.some(id=>[14,17,18,19,20,21,22,36,37].includes(id)&&state(id)!==2))return false;
+ return true;
+}
 function rank(ids,predicate,avoid=[]){
  const v=votes(ids);
- return [...v.keys()].filter(d=>eligible(d)&&predicate(d)&&!avoid.includes(d)).sort((a,b)=>v.get(b)-v.get(a)||Number(pref66(b)===1)-Number(pref66(a)===1)||a-b);
+ return [...v.keys()].filter(d=>eligible(d,ids)&&predicate(d)&&!avoid.includes(d)).sort((a,b)=>v.get(b)-v.get(a)||(ids.includes(selfId)||ids.includes(mine)?Number(pref66(b)===1)-Number(pref66(a)===1):0)||a-b);
 }
 function candidate(i,ids,avoid=[]){
  if(!ids.length)return null;
- const targets=i%3===0?d=>breakfastOK(d):d=>menuStages(d).some(s=>s===2||s===4)&&d!==335&&!(draft.prefs.light&&!lightFilter68(d));
+ const targets=i%3===0?d=>(onMorningShelf(d)||d===28)&&!part(byName.短粒米,d)&&![19,384,330,333].includes(d)&&!isPasta(d):d=>menuStages(d).some(s=>s===2||s===4)&&d!==335&&!(draft.prefs.light&&!lightFilter68(d));
  // Keep cooking constraints. No forced dish if the actual diners' wishes conflict with available tools or diet settings.
  return rank(ids,targets,avoid)[0]??null;
 }
 function chooseScreen(){
  modalMode='select';const {kind,i}=context;
- const meal=kind==='party'?t('临时一餐 · 聚餐','One-off meal / gathering'):slotTitle(i);
- const chips=members.map(m=>'<button class="rwPerson '+(memberPicks.has(m.id)?'on':'')+'" aria-pressed="'+memberPicks.has(m.id)+'" onclick="rwToggleMember(\''+m.id+'\',this)">'+safe(m.name)+' <small>'+m.dishes.length+' '+t('道','dishes')+'</small></button>').join('');
- openBox(t('这餐谁来吃？','Who is eating?')+' · '+meal,'<div class="rwPanel"><p>'+t('只参考勾选成员的口味，其他成员不参与。未指定时，照常使用你的个人喜好。','Only the selected diners’ favourites affect this meal. With no diners selected, your normal personal preferences are used.')+'</p>'+(!room?'<button class="primary" onclick="rwOpen()">'+t('先建立或加入许愿单','Create or join a wishlist group')+'</button>':members.length?'<div class="rwPeople">'+chips+'</div>':'<p>'+t('还没有成员填写口味。','No member has submitted favourites yet.')+'</p>')+'<p id="rwPeopleCount">'+memberPicks.size+' '+t('位成员','diners')+'</p><div class="rwRow"><button class="primary" onclick="rwRecommend()">'+t('按所选成员推荐','Recommend for selected diners')+'</button><button class="secondary" onclick="rwClear()">'+t('不指定 · 按我的口味','No selection · my preferences')+'</button></div>'+(room?'<button class="link" onclick="rwOpen()">'+t('查看室友许愿单','View room wishlists')+'</button>':'')+'</div>',false);
+ const meal=kind==='party'?t('临时一餐 · 聚餐','One-off meal / gathering'):t(slotTitle(i),['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][Math.floor(i/3)]+' '+['breakfast','lunch','dinner'][i%3]);
+ const visibleMembers=members.some(m=>m.id===mine)?members:[{id:selfId,name:t('我（个人口味）','Me (personal preferences)'),dishes:[]},...members];
+ const chips=visibleMembers.map(m=>'<button class="rwPerson '+(memberPicks.has(m.id)?'on':'')+'" aria-pressed="'+memberPicks.has(m.id)+'" onclick="rwToggleMember(\''+m.id+'\',this)">'+safe(m.name)+' <small>'+m.dishes.length+' '+t('道','dishes')+'</small></button>').join('');
+ openBox(t('这餐谁来吃？','Who is eating?')+' · '+meal,'<div class="rwPanel"><p>'+t('只参考勾选成员的口味，其他成员不参与。未指定时，照常使用你的个人喜好。','Only the selected diners’ favourites affect this meal. With no diners selected, your normal personal preferences are used.')+'</p>'+(!room?'<button class="primary" onclick="rwOpen()">'+t('先建立或加入许愿单','Create or join a wishlist group')+'</button>':'<div class="rwPeople">'+chips+'</div>')+'<p id="rwPeopleCount">'+memberPicks.size+' '+t('位成员','diners')+'</p><div class="rwRow"><button class="primary" onclick="rwRecommend()">'+t('按所选成员推荐','Recommend for selected diners')+'</button><button class="secondary" onclick="rwClear()">'+t('不指定 · 按我的口味','No selection · my preferences')+'</button></div>'+(room?'<button class="link" onclick="rwOpen()">'+t('查看室友许愿单','View room wishlists')+'</button>':'')+'</div>',false);
 }
 window.rwSelectMeal=async(kind,i=0)=>{context={kind,i};if(room)await refresh();memberPicks=new Set(selected(kind,i));chooseScreen()};
 window.rwToggleMember=(id,el)=>{if(memberPicks.has(id))memberPicks.delete(id);else memberPicks.add(id);el.classList.toggle('on',memberPicks.has(id));el.setAttribute('aria-pressed',String(memberPicks.has(id)));document.querySelector('#rwPeopleCount').textContent=memberPicks.size+' '+t('位成员','diners')};
 function clearSelection(){if(context.kind==='party')partyPicks=[];else if(room)put(attendanceKey(context.i),[])}
 window.rwClear=()=>{clearSelection();pop.close();render()};
 window.rwRecommend=()=>{
- const {kind,i}=context,ids=[...memberPicks].filter(id=>members.some(m=>m.id===id));
+ const {kind,i}=context,ids=[...memberPicks].filter(isMember);
  if(!ids.length){window.rwClear();return}
  if(kind==='week'){
   const previous=draft.cells[i],fav=candidate(i,ids),d=fav??basePick(i);
@@ -127,6 +139,8 @@ window.rwRecommend=()=>{
 };
 const basePick=pickDish;
 pickDish=function(i,...args){const ids=attendance(i);return ids.length?(candidate(i,ids,args[1]||[])??basePick(i,...args)):basePick(i,...args)};
+const baseAssemble=assemble;
+assemble=function(m,i){if(draft?.cells?.[i]===m){const ids=attendance(i);if(ids.length)m.people=ids.length}return baseAssemble(m,i)};
 const baseCell=renderCell;
 renderCell=function(i){const ids=attendance(i),label=ids.length?personNames(ids).join('、'):t('选择用餐成员','Choose diners');return baseCell(i).replace(/<\/div>\s*$/,'<button class="rwDiners" onclick="rwSelectMeal(\'week\','+i+')">'+safe(label)+' ›</button></div>')};
 const baseNav=freezeNav;
@@ -136,17 +150,32 @@ party=function(){const ids=selected('party',0);return '<div class="rwParty"><but
 const style=document.createElement('style');style.textContent='.rwPanel{border:1px solid #d7d8cb;border-radius:14px;padding:14px;margin:10px 0;background:#fffefa}.rwPanel input{border:1px solid #c9cbbf;border-radius:9px;padding:9px 10px;font:inherit;max-width:100%;color:#254b38;background:white}.rwPanel input[type=search]{width:100%}.rwRow,.rwMeta,.rwFoot,.rwPeople{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.rwMeta{justify-content:space-between;margin:10px 0}.rwGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rwDish{position:relative;text-align:left;border:1px solid #d7d8cb;border-radius:11px;overflow:hidden;background:#fffefa;line-height:1.3;min-width:0}.rwDish img{aspect-ratio:1.5;object-fit:cover}.rwDish b{display:block;padding:8px;font-size:13px;overflow-wrap:anywhere}.rwDish.on,.rwPerson.on{border-color:#28503a;box-shadow:inset 0 0 0 2px #28503a;background:#e9f0e7}.rwTick{position:absolute;top:5px;right:5px;border-radius:30px;background:white;color:#214832;font-weight:bold;padding:4px 9px}.rwFoot{position:sticky;bottom:0;background:#fffefa;padding:10px 0;margin-top:6px;border-top:1px solid #ddd}.rwMember{margin:8px 0;padding:10px}.rwLikes{display:flex;flex-wrap:wrap;gap:5px}.rwLikes span{background:#edf0e7;border-radius:7px;padding:3px 7px;font-size:13px}.rwPerson,.rwDiners,.rwNav{padding:7px 11px;border-radius:9px;border:1px solid #bdc8b9;color:#28503c;background:#f0f3eb;font-size:13px;font-weight:600}.rwDiners{display:block;margin:5px 0 0;max-width:100%;text-wrap:wrap;text-align:left}.rwParty{margin:10px 0}.rwSync{color:#28503a;font-weight:bold}.rwLanguage{margin:16px 0}.rwLanguage .on{background:#284b38;color:white}.rwLanguage p{font-size:13px}.rwLanguage button{margin-right:8px}@media(max-width:600px){.rwGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.rwPanel{padding:10px}.rwFoot .primary{white-space:normal}}';
 document.head.append(style);
 window.rwSetLanguage=v=>{lang=v;put(langKey,v);if(v==='zh')restoreHeader();document.documentElement.lang=v==='en'?'en-GB':'zh-CN';if(pop.open)pop.close();render()};
-function languagePanel(){return '<section class="rwPanel rwLanguage"><h3>'+t('显示语言','Display language')+'</h3><button class="secondary '+(lang==='zh'?'on':'')+'" onclick="rwSetLanguage(\'zh\')">简体中文</button><button class="secondary '+(lang==='en'?'on':'')+'" onclick="rwSetLanguage(\'en\')">English (UK)</button><p>'+t('英文版正在校对：许愿单和菜名可使用英语，原菜谱步骤及原理课堂尚未全面翻译。','English is being reviewed: wishlists and dish names are available in English. Full recipe instructions and cooking lessons are still in Chinese.')+'</p></section>'}
+function languagePanel(){return '<section class="rwPanel rwLanguage"><h3>'+t('显示语言','Display language')+'</h3><button class="secondary '+(lang==='zh'?'on':'')+'" onclick="rwSetLanguage(\'zh\')">简体中文</button><button class="secondary '+(lang==='en'?'on':'')+'" onclick="rwSetLanguage(\'en\')">English (UK)</button><p>'+t('英文版正在校对：许愿单和菜名可使用英语，已翻译 6 道基础菜的主要步骤；其余菜谱正文、原理课堂仍需校对。','English is being reviewed: wishlists and dish names are available in English. The main method for six core recipes is translated. The remaining recipes and cooking lessons still need review.')+'</p></section>'}
 const baseRender=render;
 render=function(...a){const result=baseRender.apply(this,a);if(view===2&&!document.querySelector('.rwLanguage'))main.insertAdjacentHTML('afterbegin',languagePanel());return result};
 const exact=new Map(Object.entries({'每周选菜':'Weekly meals','选菜':'Meals','菜谱库':'Recipe library','菜谱':'Recipes','原理课堂':'Cooking lessons','课堂':'Lessons','备料采购':'Shopping','采购':'Shopping','我的厨房':'My kitchen','厨房':'Kitchen','本周实操':'Cooking practice','实操':'Practice','设置':'Settings','智能周菜单':'Weekly meal plan','临时一餐 · 聚餐':'One-off meal / gathering','一起做饭':'Cook together','提前备菜':'Meal prep','我的冷冻库':'Freezer','我的口味':'My preferences','进阶名菜':'Advanced dishes','许愿单':'Wishlists','全部':'All','早餐':'Breakfast','午餐':'Lunch','晚餐':'Dinner','中餐':'Chinese','西餐':'Western','日料':'Japanese','韩餐':'Korean','东南亚':'Southeast Asian','海鲜':'Seafood','快餐小吃':'Fast food & snacks','饭粉面':'Rice & noodles','蔬菜':'Vegetables','饮料':'Drinks','烘焙':'Baking','甜点':'Desserts','配餐':'Sides','我的组合':'My combinations','已有':'Owned','缺少':'Missing','没有':'Not owned','待确认':'To check','看做法':'View recipe','看营养':'Nutrition','智能换':'Smart swap','智能换菜':'Smart swap','添加菜品':'Add dish','更多 ›':'More ›','加入这顿':'Add to meal','全麦':'Wholemeal','食间':'Shijian','厨艺地图':'Kitchen atlas','关闭':'Close','取消':'Cancel','保存':'Save','搜索':'Search','总计':'Total','看明细':'Details','每人营养':'Nutrition per person','能量':'Energy','蛋白质':'Protein','碳水':'Carbohydrate','脂肪':'Fat','膳食纤维':'Fibre','推荐采购':'Recommended shopping'}));
 for(const d of Object.keys(window.rwEnglishNames||{})){if(names[d])exact.set(names[d],window.rwEnglishNames[d])}
 const translated=new WeakMap();
 function restoreHeader(){const w=document.createTreeWalker(document.querySelector('header'),NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(translated.has(n)){n.nodeValue=translated.get(n);translated.delete(n)}}}
+for(const [zh,en] of Object.entries(window.rwEnglishSteps?.exact||{}))exact.set(zh,en);
+function stepText(k){
+ const pack=window.rwEnglishSteps;
+ if(!pack)return null;
+ if(/^\d+ 个操作$/.test(k))return k.replace(' 个操作',' actions');
+ for(const [zh,en] of Object.entries(pack.prepSuffix)){
+  if(!k.endsWith(zh))continue;
+  let pre=k.slice(0,-zh.length).trim();
+  if(!pre)return en;
+  for(const [original,english] of Object.entries(pack.ingredients).sort((a,b)=>b[0].length-a[0].length))pre=pre.split(original).join(english);
+  if(/[\u4e00-\u9fff]/.test(pre.replace(/、|。/g,'')))return null;
+  return pre.replace(/、/g,', ').replace(/。/g,'. ')+en;
+ }
+ return null;
+}
 function translate(root){
  if(lang!=='en'||!root)return;
  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
- while(n=w.nextNode()){const p=n.parentElement;if(!p||p.closest('.rwPanel,.rwDish,.rwDiners,.rwParty,script,style,textarea,input'))continue;const raw=n.nodeValue,k=raw.trim();if(exact.has(k)){if(!translated.has(n))translated.set(n,raw);n.nodeValue=raw.replace(k,exact.get(k))}}
+ while(n=w.nextNode()){const p=n.parentElement;if(!p||p.closest('.rwPanel,.rwDish,.rwDiners,.rwParty,script,style,textarea,input'))continue;const raw=n.nodeValue,k=raw.trim();const en=exact.get(k)||(p.closest('.recipeWalk74')?stepText(k):null);if(en){if(!translated.has(n))translated.set(n,raw);n.nodeValue=raw.replace(k,en)}}
 }
 let pending=false;
 const observer=new MutationObserver(()=>{if(pending||lang!=='en')return;pending=true;queueMicrotask(()=>{pending=false;translate(document.querySelector('header'));translate(main);if(pop.open)translate(pop)})});
