@@ -183,4 +183,102 @@ document.addEventListener('DOMContentLoaded',function(){
  localizeStepNavigation();
 });
 </script>
+<style id="meal-wayfinding">
+main .mealRoutes{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 20px}
+main .mealRoutes .mealChoice{display:flex;align-items:stretch;background:#eeeee6;border-radius:13px;padding:4px;gap:4px;flex:1 1 320px}
+main .mealRoutes .mealChoice button{flex:1 1 0;min-width:0;min-height:44px;padding:9px 7px;line-height:1.3;color:#365647;font-size:15px;font-weight:600;border-radius:10px;text-align:center}
+main .mealRoutes .mealChoice button:hover{background:#e0e6d9}
+main .mealRoutes .mealChoice button[aria-current=page]{background:#294e3d;color:#fff}
+main .mealRoutes>button,main .mealRoutes .wayMore,main .areaTabs .wayExpand{display:inline-flex;align-items:center;justify-content:center;font-size:14px;color:#2e5140;padding:8px 13px;border:1px solid #c9d1c3;border-radius:10px;line-height:1.35;min-height:42px;gap:9px}
+main .mealRoutes .wayMore{margin-left:auto}
+main .wayMore:after,main .areaTabs .wayExpand:after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+main .mealRoutes .wayMore[aria-expanded=true]:after,main .areaTabs .wayExpand[aria-expanded=true]:after{transform:translateY(2px) rotate(225deg)}
+main .wayTools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));width:100%;gap:14px;background:#fffdf9;border:1px solid #dcded2;border-radius:14px;padding:16px}
+main .wayTools h3{font:600 13px/1.4 system-ui;color:#716b60;margin:0 7px 5px}
+main .wayTools button{display:block;text-align:left;width:100%;padding:9px 7px;border-radius:8px;color:#254a38;font:600 15px/1.4 system-ui}
+main .wayTools button:hover,main .mealRoutes>button:hover,main .mealRoutes .wayMore[aria-expanded=true]{background:#eaf0e6}
+main .wayTools small{display:block;font:400 13px/1.45 system-ui;color:#69685e;margin-top:2px}
+main .wayTools button:disabled{opacity:.63;cursor:default}
+main .wayTools[hidden],main .areaTabs>button.wayFolded,main .shelfTop>.customEntries73.wayFolded{display:none!important}
+main .weekWork73 .areaTabs .wayExpand{font-weight:600;font-size:13px;min-height:36px;border:0;background:transparent;padding:5px 9px}
+main .weekWork73 .areaTabs{justify-content:flex-start;display:flex;gap:4px 8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+main .weekWork73 .areaTabs>button{min-height:36px}
+main .weekWork73 .tableHeading{margin-bottom:0}
+main .mealRoutes.wayContext{gap:8px;padding-bottom:10px;margin:10px 0 14px;border-bottom:1px solid #deded4}
+main .mealRoutes.wayContext>button{border-color:transparent;font-weight:600}
+main .mealRoutes.wayContext .wayMore{margin-left:0}
+@media(max-width:760px){
+ main .mealRoutes{gap:6px;margin:8px 0 12px}
+ main .mealRoutes .mealChoice{flex-basis:100%;padding:3px;gap:2px}
+ main .mealRoutes .mealChoice button{font-size:14px;padding:7px 4px}
+ main .mealRoutes .wayMore,main .mealRoutes>button{min-height:38px;padding:6px 9px;font-size:13px}
+ main .mealRoutes:not(.wayContext) .wayMore{border:0}
+ main .wayTools{padding:12px;gap:12px}
+ main .wayTools section+section{border-top:1px solid #e1e3da;padding-top:12px}
+ main .weekWork73 .areaTabs{gap:3px 5px}
+ main .weekWork73 .areaTabs>button{padding:5px 8px;min-height:38px}
+ html[lang=en] main .mealRoutes .mealChoice button{font-size:13px}
+}
+</style>
+<script id="meal-wayfinding-js">
+document.addEventListener('DOMContentLoaded',()=>{
+ const root=document.querySelector('main');
+ if(!root)return;
+ const t=(z,e)=>document.documentElement.lang==='en'?e:z;
+ const make=(tag,cls,label)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(label)n.textContent=label;if(tag==='button')n.type='button';return n};
+ const toggle=(button,panel)=>{panel.hidden=true;button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls',panel.id);
+ button.onclick=()=>{panel.hidden=!panel.hidden;button.setAttribute('aria-expanded',String(!panel.hidden))};
+ panel.parentElement.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){button.click();button.focus()}})};
+ function arrange(nav){
+  const modes=nav.parentElement.querySelector('.planModes');
+  const items=[...nav.querySelectorAll('button'),...modes?.querySelectorAll('button')||[]];
+  const find=action=>items.find(b=>b.getAttribute('onclick')?.trim()===action);
+  const weekly=!!modes,party=view===11;
+  const bar=make('div','mealRoutes'+(weekly||party?'':' wayContext'));
+  const btn=(action,label,tip)=>{
+   const b=find(action)||make('button');
+   b.className='';b.setAttribute('onclick',action);b.textContent=label;
+   if(tip)b.append(make('small','',tip));return b;
+  };
+  const tools=make('div','wayTools');tools.id='wayTools';
+  const group=(title,entries)=>{const s=make('section');s.append(make('h3','',title));entries.filter(Boolean).forEach(x=>s.append(x));if(s.children.length>1)tools.append(s)};
+  const auto=find('openPlanner()'),copy=find('openPlanner(true)');
+  const oldCopy=copy?.classList.contains('activePlan');
+  if(weekly||party){
+   const choices=make('div','mealChoice');choices.setAttribute('role','group');choices.setAttribute('aria-label',t('安排方式','Meal planning options'));
+   const options=[btn('go(0)',t('自己选菜','Pick dishes')),btn('openPlanner()',t('自动排一周','Plan my week')),btn('go(11)',t('临时一餐','One-off meal'))];
+   if(!oldCopy)options[party?2:weekly&&view===7?1:0].setAttribute('aria-current','page');
+   choices.append(...options);bar.append(choices);
+  }else{
+   bar.append(btn('go(0)',t('‹ 返回选菜','‹ Back to meals')));
+  }
+  const more=make('button','wayMore',oldCopy?t('沿用上周 · 更多','Last week’s plan · More'):t('更多工具','More tools'));
+  bar.append(more,tools);toggle(more,tools);
+  const useLast=copy?btn('openPlanner(true)',t('沿用上周','Use last week’s menu'),copy.disabled?t('上周还没有菜单','No menu for last week'):t('复制到本周草稿','Copy it into this week’s draft')):null;
+  if(oldCopy)useLast.setAttribute('aria-current','page');
+  group(t('安排用餐','Plan meals'),[useLast,!weekly&&!party&&auto&&btn('openPlanner()',t('自动排一周','Plan my week')),!weekly&&!party&&btn('go(11)',t('临时一餐','One-off meal')),btn('openTaste66()',t('我的口味','My preferences'),t('设置喜欢和不吃的菜','Choose favourites and dishes to avoid')),btn('rwOpen()',t('室友许愿单','Roommate wishlists'),t('看看大家想吃什么','See what everyone wants to eat'))]);
+  group(t('备菜与做饭','Prep and cook'),[view!==10&&btn('go(10)',t('提前备菜','Meal prep')),view!==9&&btn('go(9)',t('我的冷冻库','Freezer')),btn('together79()',t('多道菜一起做','Cook several dishes'),t('查看备料和下锅顺序','See what to prep and cook first'))]);
+  group(t('探索菜谱','Explore recipes'),[view!==15&&btn('go(15)',t('进阶名菜','Advanced dishes'))]);
+  nav.replaceWith(bar);modes?.remove();
+ }
+ function categories(tabs){
+  const items=[...tabs.querySelectorAll('button')];if(items.length<6)return;
+  const custom=tabs.parentElement.querySelector('.customEntries73');
+  const extra=items.filter((b,i)=>i>=5&&!b.classList.contains('spot'));
+  const expand=make('button','wayExpand');tabs.append(expand);tabs.dataset.simplified='yes';
+  function change(open){expand.setAttribute('aria-expanded',String(open));expand.textContent=open?t('收起分类','Show fewer'):t('全部分类与自选搭配','All categories & custom dishes');extra.forEach(b=>b.classList.toggle('wayFolded',!open));custom?.classList.toggle('wayFolded',!open)}
+  expand.onclick=()=>change(expand.getAttribute('aria-expanded')!=='true');
+  change(items.some((b,i)=>i>0&&b.classList.contains('spot'))&&!!custom?.querySelector('button'));
+ }
+ function update(){
+  root.querySelectorAll('.workNav80').forEach(arrange);
+  root.querySelectorAll('.freeWeek73 .shelfTop>.areaTabs:not([data-simplified])').forEach(categories);
+  const f=root.querySelector('.freeWeek73 .tableHeading .secondary');
+  if(f&&!f.dataset.wayLabel){f.dataset.wayLabel='1';if(typeof filtersOpen!=='undefined'&&!filtersOpen&&!root.querySelector('.resetLine'))f.textContent=t('搜索与筛选','Search & filter')+' ⌄'}
+ }
+ new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(x=>x.nodeType===1)))update()}).observe(root,{childList:true,subtree:true});
+ update();
+});
+</script>
+
 </html>
