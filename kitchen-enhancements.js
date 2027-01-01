@@ -103,16 +103,30 @@
 // Export clean, paginated list images independent of screen height or image CORS.
 (()=>{
  let pages=[], current=null;
- const groupsFor=(ids,fn)=>groups.map(([title,list])=>({title,lines:list.filter(i=>ids.includes(i)).map(fn)})).filter(g=>g.lines.length);
+ const en=()=>document.documentElement.lang==='en';
+ const L=s=>en()?(window.rwLocaliseText?.(String(s).trim())||String(s)):String(s);
+ const amount=(i,v)=>{if(!en())return textQty(i,v);if(tool(i))return L(catalog[i].count);if(i===3)return v+' meals · adjust oil to pan size';if(i===35)return 'Check remaining stock';if(i===13)return 'Stock as needed';const u=food[i][1],units={'个':'piece','张':'sheet','片':'slice','根':'piece','条':'piece','包':'pack','瓶':'bottle','块':'piece','只':'piece','颗':'piece','瓣':'clove','杯':'cup','g 蛋液':'g beaten egg','枚':'egg','朵':'piece','份':'serving'};return v+' '+(units[u]?units[u]+(+v===1?'':'s'):L(u))};
+ const purchase=(i,x)=>{if(!en())return buyText(i,x);const q=padded(i,x);return q===x?amount(i,x):amount(i,q)+' (still needed: '+amount(i,x)+')'};
+ const portionUnit=(d,n)=>en()?(recipes[d]?.batch?'batch':pizzaDish(d)?'pizza':d===810?'roll':'serving')+(+n===1?'':'s'):unit(d);
+ const itemLine=i=>en()?moveEnglish(i):itemName(i)+' / '+moveEnglish(i);
+ const equipmentState=i=>L(['待确认','缺少','已有'][state(i)]);
+ const monthNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ const dayLabels=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+ const dates=()=>en()?[shifted(0),shifted(6)].map(d=>d.getDate()+' '+monthNames[d.getMonth()]).join(' – '):range();
+ const mealName=(m,j)=>en()?((m.day?dayLabels[m.day-1]+' ':'')+(['','Breakfast','Lunch','Dinner'][m.slot]||'')).trim()||'Meal '+(j+1):slug(m,j);
+ const mealTitle=(m,j)=>en()?mealName(m,j)+' · '+m.people+' '+(m.people===1?'person':'people'):mealInfo(m,j);
+ const dishWithExtras=(d,a)=>{if(!en())return withPlus(d,a);const raw=withPlus(d,a), base=window.rwEnglishNames?.[d]||L(names[d]);const rest=raw.startsWith(names[d]+' ＋ ')?raw.slice(names[d].length+3).split('、').map(L):[];return base+(rest.length?' + '+rest.join(', '):'')};
+ const dishPortion=(d,n,a)=>dishWithExtras(d,a)+' × '+trim(n)+' '+portionUnit(d,n);
+ const groupsFor=(ids,fn)=>groups.map(([title,list])=>({title:L(title),lines:list.filter(i=>ids.includes(i)).map(fn)})).filter(g=>g.lines.length);
  const unit=d=>recipes[d]?.batch?'批':pizzaDish(d)?'张':d===810?'条':'份';
- const nameFor=(m,d)=>withPlus(d,topping(m,d));
+ const nameFor=(m,d)=>dishWithExtras(d,topping(m,d));
  const prepIds=ms=>[...new Set(ms.flatMap(m=>[...m.dishes.flatMap(d=>needs(d).filter(i=>usesDish(i,d))),...extraIngredientKeys53().filter(i=>m.dishes.some(d=>extraQty(m,d,i)>0)),...m.dishes.flatMap(d=>extraTools55(m,d))]))];
  const listFor=(ms,scope,includeAll=false)=>{
   const ids=prepIds(ms), isParty=scope==='party', currentWeek=scope==='week';
   const items=ids.filter(i=>!tool(i)), tools=ids.filter(i=>tool(i));
   const qty=i=>currentWeek?deficit(i):Math.max(0,trim(total(i,ms)-(isParty?inBox(i,useDate(ms[0])):rawStockCredit58(i,ms)+(week().have[i]||0))));
-  const foodGroups=groupsFor(items.filter(i=>includeAll||qty(i)>0),i=>'□ '+itemName(i)+' / '+moveEnglish(i)+' · '+(qty(i)>0?buyText(i,qty(i)):'库存已覆盖'));
-  const toolGroups=groupsFor(tools.filter(i=>includeAll||state(i)!==2),i=>'□ '+itemName(i)+' / '+moveEnglish(i)+' · '+['待确认','缺少','已有'][state(i)]);
+  const foodGroups=groupsFor(items.filter(i=>includeAll||qty(i)>0),i=>'□ '+itemLine(i)+' · '+(qty(i)>0?purchase(i,qty(i)):L('库存已覆盖')));
+  const toolGroups=groupsFor(tools.filter(i=>includeAll||state(i)!==2),i=>'□ '+itemLine(i)+' · '+equipmentState(i));
   return {foodGroups,toolGroups};
  };
  const selectGroups=(a,kind)=>kind==='tools'?a.toolGroups:kind==='food'?a.foodGroups:[...a.foodGroups,...a.toolGroups];
@@ -121,27 +135,28 @@
    const isDraft=view===7&&draft?.cells, gs=[];
    if(isDraft){
     for(let j=0;j<7;j++){
-     const lines=slotNames.map((s,k)=>{const m=draft.cells[j*3+k];return s+'：'+(m?.dishes?.length?m.people+' 人 · '+m.dishes.map(d=>nameFor(m,d)+' × '+trim(portions(m,d))+' '+unit(d)).join('；'):m?.away?'外食':'留空')});
-     gs.push({title:'周'+dayNames[j]+' · '+shifted(j).getDate()+' 日',lines});
+     const lines=slotNames.map((s,k)=>{const m=draft.cells[j*3+k];return L(s)+(en()?': ':'：')+(m?.dishes?.length?m.people+(en()?' people':' 人')+' · '+m.dishes.map(d=>dishPortion(d,portions(m,d),topping(m,d))).join(en()?'; ':'；'):L(m?.away?'外食':'留空'))});
+     gs.push({title:en()?dayLabels[j]+' · '+shifted(j).getDate()+' '+monthNames[shifted(j).getMonth()]:'周'+dayNames[j]+' · '+shifted(j).getDate()+' 日',lines});
     }
-    if(draft.extra?.length)gs.push({title:'另保留的餐次',lines:draft.extra.map((m,j)=>mealInfo(m,j)+' · '+m.dishes.map(d=>nameFor(m,d)).join('、'))});
-   }else for(const [j,m] of orders().entries())gs.push({title:mealInfo(m,j),lines:m.dishes.map(d=>nameFor(m,d)+' × '+trim(portions(m,d))+' '+unit(d))});
-   return {title:'一周菜单',sub:range()+(isDraft?' · 当前草稿（未采用）':' · 已采用菜单'),groups:gs};
+    if(draft.extra?.length)gs.push({title:L('另保留的餐次'),lines:draft.extra.map((m,j)=>mealTitle(m,j)+' · '+m.dishes.map(d=>nameFor(m,d)).join(en()?', ':'、'))});
+   }else for(const [j,m] of orders().entries())gs.push({title:mealTitle(m,j),lines:m.dishes.map(d=>dishPortion(d,portions(m,d),topping(m,d)))});
+   return {title:L('一周菜单'),sub:dates()+' · '+L(isDraft?'当前草稿（未采用）':'已采用菜单'),groups:gs};
   }
-  if(scope==='partyMenu')return {title:'临时一餐 · 聚餐菜单',sub:banquet.date+' '+banquet.time+' · '+banquet.p+' 人',groups:partyStageSequence63(banquet.style).map(s=>({title:partyStageName63(s,banquet.style),lines:banquet.rows.filter(r=>r[0]===s).map(([,d,n,a])=>withPlus(d,a)+' × '+trim(n)+' '+unit(d))})).filter(g=>g.lines.length)};
+  if(scope==='partyMenu')return {title:L('临时一餐 · 聚餐菜单'),sub:banquet.date+' '+banquet.time+' · '+banquet.p+(en()?' people':' 人'),groups:partyStageSequence63(banquet.style).map(s=>({title:L(partyStageName63(s,banquet.style)),lines:banquet.rows.filter(r=>r[0]===s).map(([,d,n,a])=>dishPortion(d,n,a))})).filter(g=>g.lines.length)};
   if(scope==='weeklyShop'||scope==='draftShop'||scope==='partyShop'){
    const mode=scope==='partyShop'?'party':scope==='draftShop'?'draft':'week';
    const ms=mode==='party'?[partyMeal()]:mode==='draft'?[...draft.cells.filter(m=>m?.dishes?.length),...(draft.extra||[])]:orders();
-   return {title:(mode==='party'?'本次聚餐':mode==='draft'?'周菜单草稿':'本周')+(kind==='tools'?' · 厨具清单':kind==='food'?' · 食材采购':' · 采购清单'),sub:mode==='party'?banquet.date+' · '+banquet.p+' 人 · 抵扣有效库存':range()+' · '+(mode==='draft'?'按当前草稿试算':'按已采用菜单')+' · '+(includeAll?'包含已备齐':'仅列待购买／确认'),groups:selectGroups(listFor(ms,mode,includeAll),kind)};
+   return {title:L(mode==='party'?'本次聚餐':mode==='draft'?'周菜单草稿':'本周')+' · '+L(kind==='tools'?'厨具清单':kind==='food'?'食材采购':'采购清单'),sub:mode==='party'?banquet.date+' · '+banquet.p+(en()?' people':' 人')+' · '+L('抵扣有效库存'):dates()+' · '+L(mode==='draft'?'按当前草稿试算':'按已采用菜单')+' · '+L(includeAll?'包含已备齐':'仅列待购买／确认'),groups:selectGroups(listFor(ms,mode,includeAll),kind)};
   }
   const rr=moveRows(), toolIds=[...new Set([...groups.at(-1)[1],...familyTools51().map(t=>t.id==='pressure'?byName['高压锅']:+t.id)])].filter(i=>catalog[i]&&tool(i));
   const tools=toolIds.filter(i=>includeAll||state(i)!==2).map(i=>({i,c:catalog[i],base:catalog[i].uses,category:'厨具'}));
   const food=rr.filter(x=>!tool(x.i)&&(includeAll||!moveOwned(x))&&(!includeAll?movePriority(x):true));
-  const lines=moveClasses.slice(1).map(cat=>({title:cat,lines:(cat==='厨具'?kind==='food'?[]:tools:kind==='tools'?[]:food.filter(x=>x.category===cat)).map(x=>'□ '+x.c.name+' / '+moveEnglish(x.i)+' · '+moveAdvice(x).qty+(tool(x.i)?' · '+['待确认','缺少','已有'][state(x.i)]:''))})).filter(g=>g.lines.length);
-  return {title:kind==='tools'?'我的厨房 · 厨具盘点':kind==='food'?'常用食材采购':'我的厨房 · 采购清单',sub:includeAll?'全部物品（含已拥有）':kind==='tools'?'待确认与缺少':'缺少的厨具及首购优先食材',groups:lines};
+  const lines=moveClasses.slice(1).map(cat=>({title:L(cat),lines:(cat==='厨具'?kind==='food'?[]:tools:kind==='tools'?[]:food.filter(x=>x.category===cat)).map(x=>'□ '+itemLine(x.i)+' · '+L(moveAdvice(x).qty)+(tool(x.i)?' · '+equipmentState(x.i):''))})).filter(g=>g.lines.length);
+  return {title:L(kind==='tools'?'我的厨房 · 厨具盘点':kind==='food'?'常用食材采购':'我的厨房 · 采购清单'),sub:L(includeAll?'全部物品（含已拥有）':kind==='tools'?'待确认与缺少':'缺少的厨具及首购优先食材'),groups:lines};
  }
  function wrap(ctx,text,width){
   const out=[];let line='';
+  if(en()){for(const word of String(text).split(/\s+/)){const next=line?line+' '+word:word;if(line&&ctx.measureText(next).width>width){out.push(line);line=word}else line=next}if(line)out.push(line);return out.length?out:['']}
   for(const ch of String(text)){if(ch==='\n'||ctx.measureText(line+ch).width>width){out.push(line);line=ch==='\n'?'':ch}else line+=ch}if(line)out.push(line);return out.length?out:[''];
  }
  function makePages(m){
@@ -149,14 +164,14 @@
   const tmp=document.createElement('canvas').getContext('2d');tmp.font='28px '+font;
   const blocks=[];
   for(const g of m.groups){blocks.push({head:g.title});for(const str of g.lines){const lines=wrap(tmp,str,W-pad*2-26);for(let j=0;j<lines.length;j++)blocks.push({text:lines[j],first:j===0})}}
-  if(!blocks.length)blocks.push({text:'没有需要列出的项目。',first:true});
+  if(!blocks.length)blocks.push({text:L('没有需要列出的项目。'),first:true});
   const chunks=[];let chunk=[],y=186,lastHead='';
-  for(let i=0;i<blocks.length;i++){const b=blocks[i],h=b.head?64:45;if(y+h+(b.head?45:0)>max-94&&chunk.length){chunks.push(chunk);chunk=[];y=186;if(!b.head&&lastHead){chunk.push({head:lastHead+'（续）'});y+=64}}chunk.push(b);y+=h;if(b.head)lastHead=b.head}
+  for(let i=0;i<blocks.length;i++){const b=blocks[i],h=b.head?64:45;if(y+h+(b.head?45:0)>max-94&&chunk.length){chunks.push(chunk);chunk=[];y=186;if(!b.head&&lastHead){chunk.push({head:lastHead+(en()?' (continued)':'（续）')});y+=64}}chunk.push(b);y+=h;if(b.head)lastHead=b.head}
   if(chunk.length)chunks.push(chunk);
   return chunks.map((ch,j)=>{
    const c=document.createElement('canvas');c.width=W;c.height=Math.min(max,186+ch.reduce((s,b)=>s+(b.head?64:45),0)+94);const ctx=c.getContext('2d');ctx.fillStyle='#f8f6ef';ctx.fillRect(0,0,W,c.height);ctx.fillStyle='#b83d25';ctx.fillRect(0,0,W,13);ctx.fillStyle='#244634';ctx.font='bold 46px '+font;ctx.fillText(m.title,pad,79);ctx.fillStyle='#656b62';ctx.font='25px '+font;ctx.fillText(m.sub,pad,126);let y=169;
    for(const b of ch){if(b.head){ctx.fillStyle='#e8eee6';ctx.fillRect(pad,y,W-pad*2,52);ctx.fillStyle='#244634';ctx.font='bold 30px '+font;ctx.fillText(b.head,pad+16,y+36);y+=64}else{ctx.fillStyle='#292d28';ctx.font='28px '+font;ctx.fillText(b.text,pad+14,y+30);y+=45}}
-   ctx.strokeStyle='#d4d6cb';ctx.beginPath();ctx.moveTo(pad,y+9);ctx.lineTo(W-pad,y+9);ctx.stroke();ctx.fillStyle='#626a60';ctx.font='22px '+font;ctx.fillText('食间 · 厨艺地图',pad,y+48);ctx.textAlign='right';ctx.fillText((j+1)+' / '+chunks.length,W-pad,y+48);return c;
+   ctx.strokeStyle='#d4d6cb';ctx.beginPath();ctx.moveTo(pad,y+9);ctx.lineTo(W-pad,y+9);ctx.stroke();ctx.fillStyle='#626a60';ctx.font='22px '+font;ctx.fillText(en()?'Shijian · Kitchen atlas':'食间 · 厨艺地图',pad,y+48);ctx.textAlign='right';ctx.fillText((j+1)+' / '+chunks.length,W-pad,y+48);return c;
   })
  }
  const choices={
@@ -167,13 +182,13 @@
  };
  function open(scope){
   const opts=choices[scope]||choices.kitchen;
-  openBox('导出图片／PDF','<div class="keOptions"><label>导出内容<select id="keScope" onchange="kePreview()">'+opts.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('')+'</select></label><label id="keKindLabel">采购范围<select id="keKind" onchange="kePreview()"><option value="both">食材 + 厨具</option><option value="food" '+(scope==='kitchen'&&document.querySelector('.ukTabs button.on')?.textContent.includes('常用食材')?'selected':'')+'>仅食材</option><option value="tools" '+(scope==='kitchen'&&!document.querySelector('.ukTabs button.on')?.textContent.includes('常用食材')?'selected':'')+'>仅厨具</option></select></label><label id="keAllLabel"><input id="keAll" type="checkbox" onchange="kePreview()"> 包含已有／已备齐（常用食材：显示全部）</label></div><div class="keActions"><button class="primary" onclick="keDownload()">保存 PNG 图片</button><button class="secondary" onclick="kePDF()">打印／存为 PDF</button></div><p id="keMessage" role="status" class="quiet"></p><div id="kePreview"></div>');
+  openBox('导出图片／PDF','<div class="keOptions"><label>导出内容<select id="keScope" onchange="kePreview()">'+opts.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('')+'</select></label><label id="keKindLabel">采购范围<select id="keKind" onchange="kePreview()"><option value="both">食材 + 厨具</option><option value="food" '+(scope==='kitchen'&&/常用食材|Pantry and grocery essentials/.test(document.querySelector('.ukTabs button.on')?.textContent||'')?'selected':'')+'>仅食材</option><option value="tools" '+(scope==='kitchen'&&!/常用食材|Pantry and grocery essentials/.test(document.querySelector('.ukTabs button.on')?.textContent||'')?'selected':'')+'>仅厨具</option></select></label><label id="keAllLabel"><input id="keAll" type="checkbox" onchange="kePreview()"> 包含已有／已备齐（常用食材：显示全部）</label></div><div class="keActions"><button class="primary" onclick="keDownload()">保存 PNG 图片</button><button class="secondary" onclick="kePDF()">打印／存为 PDF</button></div><p id="keMessage" role="status" class="quiet"></p><div id="kePreview"></div>');
   kePreview();
  }
  window.kePreview=()=>{
   const scope=document.querySelector('#keScope').value, kind=document.querySelector('#keKind').value, all=document.querySelector('#keAll').checked,isMenu=/Menu$/.test(scope);
   document.querySelector('#keKindLabel').hidden=isMenu;document.querySelector('#keAllLabel').hidden=isMenu;
-  try{current=model(scope,kind,all);pages=makePages(current);const el=document.querySelector('#kePreview');el.innerHTML=pages.map((c,j)=>'<div class="kePage"><img alt="'+caps(current.title)+' 第 '+(j+1)+' 页" src="'+c.toDataURL('image/png')+'"><button class="secondary" onclick="keDownload('+j+')">保存第 '+(j+1)+' 页</button></div>').join('');document.querySelector('#keMessage').textContent='共 '+pages.length+' 张图片 · 可逐页保存、分享或打印。';}
+  try{current=model(scope,kind,all);pages=makePages(current);const el=document.querySelector('#kePreview');el.innerHTML=pages.map((c,j)=>'<div class="kePage"><img alt="'+caps(current.title)+(en()?' — page '+(j+1):' 第 '+(j+1)+' 页')+'" src="'+c.toDataURL('image/png')+'"><button class="secondary" onclick="keDownload('+j+')">保存第 '+(j+1)+' 页</button></div>').join('');document.querySelector('#keMessage').textContent='共 '+pages.length+' 张图片 · 可逐页保存、分享或打印。';}
   catch(e){pages=[];document.querySelector('#keMessage').textContent='生成失败：'+e.message}
  };
  window.keDownload=async(j)=>{
@@ -185,7 +200,7 @@
  };
  window.kePDF=()=>{
   if(!pages.length)return;const w=window.open('','_blank');if(!w){document.querySelector('#keMessage').textContent='浏览器阻止了打印窗口，请允许弹出窗口后重试。';return}
-  w.document.write('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>'+caps(current.title)+'</title><style>@page{size:A4 portrait;margin:8mm}body{margin:0;background:#ddd}img{display:block;width:auto;max-width:100%;height:auto;max-height:280mm;margin:0 auto 8px;break-after:page;page-break-after:always}img:last-of-type{break-after:auto;page-break-after:auto}@media print{button{display:none}body{background:white}img{margin:0 auto}}</style><button onclick="print()" style="display:block;margin:10px auto;padding:10px">打印／存为 PDF</button>'+pages.map(c=>'<img src="'+c.toDataURL('image/png')+'">').join('')+'</html>');w.document.close();
+  w.document.write('<!doctype html><html lang="'+(en()?'en':'zh-CN')+'"><meta charset="utf-8"><title>'+caps(current.title)+'</title><style>@page{size:A4 portrait;margin:8mm}body{margin:0;background:#ddd}img{display:block;width:auto;max-width:100%;height:auto;max-height:280mm;margin:0 auto 8px;break-after:page;page-break-after:always}img:last-of-type{break-after:auto;page-break-after:auto}@media print{button{display:none}body{background:white}img{margin:0 auto}}</style><button onclick="print()" style="display:block;margin:10px auto;padding:10px">'+(en()?'Print / save as PDF':'打印／存为 PDF')+'</button>'+pages.map(c=>'<img src="'+c.toDataURL('image/png')+'">').join('')+'</html>');w.document.close();
  };
  window.keOpen=open;
  function addButtons(){
