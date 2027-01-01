@@ -4,7 +4,7 @@
   'use strict';
   const api='https://shijian-kitchen-atlas-26.grassy-lamb-0152.chatgpt.site/api/shared-kitchen';
   const key='shijian.shared-kitchen.v1';
-  const base='https://huixuantang556-netizen.github.io/shijian-kitchen-atlas/?v=share1';
+  const base='https://huixuantang556-netizen.github.io/shijian-kitchen-atlas/?v=kitchen1';
   const statuses=['待确认','已有','没有'];
   const allowed=new Set('14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 36 37 72 73 74 75 76 140 141 142 148 154 155 179 180 181 183 184 186 201 pressure'.split(' '));
   const local=()=>read('home.family.tools.v1')||{};
@@ -24,7 +24,7 @@
   }
   function mirror(){
     if(room){
-      familyAnswers51=Object.fromEntries(activeRows().map(x=>[x.id,current(x.id)]));
+      familyAnswers51=Object.fromEntries(activeRows().filter(x=>room.answers[x.id]||room.pending[x.id]).map(x=>[x.id,current(x.id)]));
       familyCloud54={member:true,answers:familyAnswers51};
     }else{
       familyAnswers51=local();familyCloud54=null;
@@ -45,9 +45,9 @@
     return '<div class="familyStats54"><div><b>'+yes+'</b><span>已有</span></div><div><b>'+no+'</b><span>确认缺少</span></div><div><b>'+(rows.length-yes-no)+'</b><span>待确认</span></div></div>';
   };
   function panel(){
-    const intro='<section class="fc familyCloud54" id="familyCloud54"><h2>共享厨房 · 厨具盘点</h2><p>你、家人和室友共同修改厨具状态、数量和备注。个人周菜单与学习记录不会共享。</p>';
-    if(!room)return intro+'<p class="familySync54" role="status">'+esc(statusText())+'</p><div class="fzNav"><button class="primary" onclick="shareKitchenCreate()">创建共享清单</button><button class="secondary" onclick="shareKitchenJoin()">输入邀请链接</button></div><p class="quiet">创建后把专属邀请链接发给家人即可加入，不需要邮箱或账号。</p><details><summary>本机盘点／离线文件</summary>'+oldPanel().replace(/^<section[^>]*>|<\/section>$/g,'').replace(/<small>在线实时协作：[\s\S]*?<\/small>/,'')+'</details></section>';
-    return intro+summary()+'<p id="sharedKitchenStatus" class="familySync54" role="status">'+esc(statusText())+'</p><div class="fzNav"><button class="primary" onclick="shareKitchenOpen()">查看／修改厨具</button><button class="secondary" onclick="shareKitchenInvite()">邀请家人／室友</button><button class="secondary" onclick="shareKitchenRefresh()">刷新</button></div><details><summary>其他操作</summary><div class="fzNav"><button class="secondary" onclick="shareKitchenCopyMissing()">复制缺购清单</button><button class="secondary" onclick="shareKitchenImportLocal()">导入本机旧盘点（仅空白项）</button><button class="secondary" onclick="familyPagesDownload()">导出盘点文件</button><button class="secondary" onclick="shareKitchenLeave()">在此设备退出</button></div><p class="quiet">仅邀请链接持有人可读取和编辑。请勿公开转发邀请。退出不会删除共享清单或撤销已发出的链接。</p></details></section>';
+    const intro='<section class="fc familyCloud54" id="familyCloud54"><h2>共享厨房</h2><p class="quiet">同步厨具状态、数量与备注；个人菜单不共享。</p>';
+    if(!room)return intro+'<p class="familySync54" role="status">'+esc(statusText())+'</p><div class="fzNav"><button class="primary" onclick="shareKitchenCreate()">创建共享清单</button><button class="secondary" onclick="shareKitchenJoin()">输入邀请链接</button></div><small>专属邀请链接加入，无需邮箱或账号。</small><details><summary>离线备份</summary><div class="fzNav"><button class="secondary" onclick="downloadFamily51()">下载盘点文件</button><button class="secondary" onclick="openFamilyImport51()">导入旧文件</button></div></details></section>';
+    return intro+'<p id="sharedKitchenStatus" class="familySync54" role="status">'+esc(statusText())+'</p><div class="fzNav"><button class="secondary" onclick="shareKitchenInvite()">邀请家人／室友</button><button class="secondary" onclick="shareKitchenRefresh()">刷新</button></div><details><summary>其他操作</summary><button class="secondary" onclick="shareKitchenOpen()">处理同步冲突／批量编辑</button><div class="fzNav"><button class="secondary" onclick="shareKitchenCopyMissing()">复制缺购清单</button><button class="secondary" onclick="shareKitchenImportLocal()">导入本机旧盘点（仅空白项）</button><button class="secondary" onclick="downloadFamily51()">导出盘点文件</button><button class="secondary" onclick="shareKitchenLeave()">在此设备退出</button></div><p class="quiet">仅邀请链接持有人可读取和编辑。请勿公开转发邀请。退出不会删除共享清单或撤销已发出的链接。</p></details></section>';
   }
   familyPanelCloud54=panel;
   moveOwned=x=>{
@@ -55,7 +55,7 @@
     return oldOwned(x);
   };
   function refreshUI(full=true){
-    mirror();
+    mirror();window.ukSyncInventory?.();
     const el=document.querySelector('#familyCloud54');
     if(el){
       const opened=el.querySelector('details')?.open;
@@ -153,7 +153,7 @@
   window.shareKitchenJoinSubmit=async()=>{
     const t=tokenFrom(document.querySelector('#shareJoinInput')?.value||'');
     if(!t){document.querySelector('#shareJoinMsg').textContent='请粘贴完整邀请链接';return}
-    if(await enter(t,false)){pop.close();moveRoomRender();open()}
+    if(await enter(t,false)){pop.close();moveRoomRender();if(window.kitchenUnifiedOpen)kitchenUnifiedOpen();else open()}
   };
   window.shareKitchenOpen=open;
   window.shareKitchenInvite=invite;
@@ -179,10 +179,10 @@
   };
   window.shareKitchenImportLocal=()=>{
     if(!room)return;
-    const old=local(), candidates=activeRows().filter(x=>!room.answers[x.id]&&!room.pending[x.id]&&old[x.id]&&(old[x.id].status!=='待确认'||old[x.id].note));
+    const old={...local()};const detail=read('shijian.kitchen-details.v1')||{};for(const x of activeRows()){const i=x.id==='pressure'?byName['高压锅']:+x.id;const n=data.tools[i];if(n===1||n===2)old[x.id]={...(old[x.id]||{}),...detail[x.id],status:n===1?'没有':'已有'};}const candidates=activeRows().filter(x=>!room.answers[x.id]&&!room.pending[x.id]&&old[x.id]&&(old[x.id].status!=='待确认'||old[x.id].note));
     if(!candidates.length)return alert('没有需要导入的本机旧盘点（只填共享清单空白项）');
     if(!confirm('把 '+candidates.length+' 项本机厨具盘点导入共享清单？不会覆盖家人记录。'))return;
-    for(const x of candidates){const a=old[x.id];addPending({id:x.id,status:a.status||'待确认',qty:'',note:String(a.note||'').slice(0,180),revision:0})}
+    for(const x of candidates){const a=old[x.id];addPending({id:x.id,status:a.status||'待确认',qty:String(a.qty||'').slice(0,3),note:String(a.note||'').slice(0,180),revision:0})}
     refreshUI(true);sync(true);
   };
   window.shareKitchenCopyMissing=async()=>{
@@ -200,6 +200,12 @@
     if(!allowed.has(id))return;
     addPending({id,status:on?'已有':'待确认',qty:a.qty,note:a.note,revision:a.revision});
     refreshUI(true);sync(true);
+  };
+  window.kitchenGuestAdapter={
+    joined:()=>!!room,
+    supports:i=>allowed.has(catalog[i].name==='高压锅'?'pressure':String(i)),
+    get:i=>{const id=catalog[i].name==='高压锅'?'pressure':String(i);return room&&(room.answers[id]||room.pending[id])?current(id):null},
+    set:(i,patch)=>{if(!room)return;const id=catalog[i].name==='高压锅'?'pressure':String(i);if(!allowed.has(id))return;const a=current(id);addPending({id,...a,...patch,revision:a.revision});persistRoom();refreshUI(true);sync(true)}
   };
   mirror();refreshUI(true);
   const invited=tokenFrom(location.hash);
