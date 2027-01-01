@@ -269,5 +269,159 @@
     "license": "Source reference; no open license confirmed",
     "file": "prawn_grill.webp",
     "note": "Resized and WebP-encoded; reference photograph."
+  },
+  "audit-grate_clean": {
+    "source": "https://www.weber.com/DE/de/grillgeschichten/grill-know-how/so-pflegst-du-deinen-grill-richtig/weber-15922.html",
+    "author": "Weber",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-grate_clean.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-steak_turn": {
+    "source": "https://www.heinens.com/stories/10-easy-tips-to-make-the-most-of-summer-grilling/",
+    "author": "Heinen’s",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-steak_turn.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-yakitori_grill": {
+    "source": "https://www.navitime.co.jp/poi?spot=01125-J003829830",
+    "author": "Hot Pepper / NAVITIME",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-yakitori_grill.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-pork_belly_turn": {
+    "source": "https://www.konest.com/contents/gourmet_mise_detail.html?id=11905",
+    "author": "KONEST",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-pork_belly_turn.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-oyster_grill": {
+    "source": "https://lwoysters.com/blogs/news/garlic-and-butter-grilled-oysters-on-a-half-shell",
+    "author": "Little Wicomico Oysters",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-oyster_grill.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-wing_grill": {
+    "source": "https://www.heathrilesbbq.com/blogs/favorite-recipes/how-to-throw-a-bbq-heath-riles-summer-bbq-ideas",
+    "author": "Heath Riles BBQ",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-wing_grill.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-eggplant_score": {
+    "source": "https://elcocinerocasero.com/receta/baba-ganush/",
+    "author": "El Cocinero Casero",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-eggplant_score.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-galbi_grill": {
+    "source": "https://swaledale.co.uk/products/korean-style-bbq-beef-short-ribs",
+    "author": "Swaledale",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-galbi_grill.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-scallop_grill": {
+    "source": "https://www.thekitchn.com/grilled-scallops-23035456",
+    "author": "The Kitchn",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-scallop_grill.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-veg_grill": {
+    "source": "https://funq.jp/fieldlife/article/597604/",
+    "author": "Field Life / Funq",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-veg_grill.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-lobster_brush": {
+    "source": "https://www.anotherpintplease.com/blog/grilled-monster-lobster-tails",
+    "author": "Another Pint Please",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-lobster_brush.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-chicken_probe": {
+    "source": "https://www.grilovani.cz/grilujeme-drubez/tandoori-kureci-spizy--video/",
+    "author": "Grilovani.cz",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-chicken_probe.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-flare_up": {
+    "source": "https://www.mashed.com/404460/why-you-should-start-keeping-a-spray-bottle-next-to-your-charcoal-grill/",
+    "author": "Mashed",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-flare_up.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-eggplant_grill": {
+    "source": "https://www.tastingtable.com/1586370/grilled-eggplant-easy-barbecue-side/",
+    "author": "Tasting Table",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-eggplant_grill.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-salmon_lift": {
+    "source": "https://ddrbbqsupply.com/products/mr-bar-b-q-2-piece-barbecue-set",
+    "author": "DDR BBQ Supply",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-salmon_lift.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-mushroom_grill3": {
+    "source": "https://www.lecker.de/champignons-grillen-die-3-besten-methoden-74121.html",
+    "author": "LECKER",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-mushroom_grill3.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-mushroom_grill4": {
+    "source": "https://www.penny.de/clever-kochen/rezepte-und-ernaehrung/balsamico-pilze-vom-grill",
+    "author": "PENNY",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-mushroom_grill4.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-lid_close": {
+    "source": "https://www.tastingtable.com/2074018/tips-winter-grilling/",
+    "author": "Tasting Table",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-lid_close.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-onion_griddle": {
+    "source": "https://eggheadforum.com/discussion/1219211/brisket-bierocks",
+    "author": "Big Green Egg Forum",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-onion_griddle.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-corn_husk": {
+    "source": "https://www.einfachkochen.de/rezepte/maiskolben-grillen-so-gehts-einfach-schnell",
+    "author": "Einfach Kochen",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-corn_husk.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-gizzard_baste": {
+    "source": "https://8dogam.com/product/7effa22da0a43f6e48aa7870227d6f4a",
+    "author": "8dogam",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-gizzard_baste.webp",
+    "note": "Resized photographic action reference; no original image replaced."
+  },
+  "audit-eggplant_brush": {
+    "source": "https://www.thekitchn.com/grilled-eggplant-prik-khing-curry-recipe-23048176",
+    "author": "The Kitchn",
+    "license": "Source reference; no open license confirmed",
+    "file": "audit-eggplant_brush.webp",
+    "note": "Resized photographic action reference; no original image replaced."
   }
 }
