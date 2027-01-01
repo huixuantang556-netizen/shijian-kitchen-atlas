@@ -237,5 +237,37 @@
     "size": 49808,
     "file": "tofu.webp",
     "note": "Resized and WebP-encoded; reference photograph."
+  },
+  "squid_score": {
+    "url": "https://foodhub.scene7.com/is/image/woolworthsltdprod/scored-squid-step3%3ADesktop-1300x658?fmt=png-alpha&qlt=100&resMode=sharp2",
+    "source": "https://www.woolworths.com.au/shop/articles/squid-recipe",
+    "author": "Woolworths",
+    "license": "Source reference; no open license confirmed",
+    "file": "squid_score.webp",
+    "note": "Resized and WebP-encoded; reference photograph."
+  },
+  "sausage_probe": {
+    "url": "https://cdn.shopify.com/s/files/1/0662/7999/7602/files/MHot-Link-Sausage_b_IMG_0870_ThermapenONE-1536x1025.jpg?v=1774380289",
+    "source": "https://www.thermoworks.com/blogs/thermoblog/texas-smoked-hot-link-sausage",
+    "author": "ThermoWorks",
+    "license": "Source reference; no open license confirmed",
+    "file": "sausage_probe.webp",
+    "note": "Resized and WebP-encoded; reference photograph."
+  },
+  "corn_brush": {
+    "url": "https://www.oliveandmango.com/images/uploads/2017_08_21_indian_grilled_spiced_corn_7.jpg",
+    "source": "https://www.oliveandmango.com/indian-grilled-spiced-corn-street-style-bhutta-masala-corn/",
+    "author": "Olive & Mango",
+    "license": "Source reference; no open license confirmed",
+    "file": "corn_brush.webp",
+    "note": "Resized and WebP-encoded; reference photograph."
+  },
+  "prawn_grill": {
+    "url": "https://www.alaskankingcrab.com/cdn/shop/files/alaskan-king-crab-co-New-Caledonia-Blue-Prawns-2_640x640_crop_center.jpg?v=1756821225",
+    "source": "https://www.alaskankingcrab.com/blogs/resources/grilled-garlic-lime-butter-caledonia-blue-prawns",
+    "author": "Alaskan King Crab Co.",
+    "license": "Source reference; no open license confirmed",
+    "file": "prawn_grill.webp",
+    "note": "Resized and WebP-encoded; reference photograph."
   }
 }
