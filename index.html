@@ -281,4 +281,158 @@ document.addEventListener('DOMContentLoaded',()=>{
 });
 </script>
 
+<style id="shared-recipe-filters-style">
+.recipeFacets{display:grid;gap:12px;padding:16px;border:1px solid #deded4;border-radius:15px;background:#fffefa;margin:10px 0 16px;color:#294a3a}
+.libraryTools67 .recipeFacets{border:0;background:transparent;padding:12px 0 4px;margin:0}
+.recipeFacets button,.recipeFacets input,.recipeFacets select{font:inherit;line-height:1.35;max-width:100%}
+.recipeFacets .rfSearch{display:flex;gap:8px;align-items:center;margin:0}
+.rfSearch input{flex:1;min-width:0;border:1px solid #deded4;border-radius:10px;background:#f7f6f1;padding:11px 12px;color:#272822}
+.recipeFacets .rfSearch button,.recipeFacets .rfMore,.recipeFacets .rfClear{font-size:14px;white-space:normal;min-height:38px;padding:7px 12px}
+.recipeFacets .rfRow{display:grid;grid-template-columns:80px minmax(0,1fr);gap:8px 12px;align-items:start}
+.recipeFacets .rfRow>b{font-size:13px;color:#77766a;padding:9px 0}
+.recipeFacets .rfChips{display:flex;flex-wrap:wrap;gap:6px}
+.recipeFacets .rfChip{padding:7px 11px;border:1px solid transparent;border-radius:9px;color:#345346;font-size:14px;min-height:36px;white-space:normal;text-align:center}
+.recipeFacets .rfChip:hover{background:#f0f1e9;border-color:#deded4}
+.recipeFacets .rfChip[aria-pressed=true]{background:#e3eade;border-color:#c6d3c4;box-shadow:inset 0 -3px #284d39;font-weight:650;color:#254b38}
+.recipeFacets .rfFoot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid #eae8df;padding-top:9px}
+.recipeFacets .rfCount{font-size:13px;color:#63685d;margin-right:auto}
+.recipeFacets .rfAdvanced{display:grid;gap:10px;border-top:1px solid #eae8df;padding-top:11px}
+.recipeFacets .rfAdvanced label{font-size:14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.recipeFacets .rfAdvanced select{min-width:0;padding:6px;border:1px solid #deded4;border-radius:8px;background:#fffefa}
+.recipeFacets .rfLegacy{display:flex;gap:8px;flex-wrap:wrap}
+.freeWeek73:has(.recipeFacets) .tableHeading>button[onclick*="filtersOpen"]{display:none}
+@media(max-width:600px){.recipeFacets{padding:11px;gap:10px}.recipeFacets .rfRow{grid-template-columns:1fr;gap:4px}.recipeFacets .rfRow>b{padding:0}.recipeFacets .rfChip{padding:6px 8px;min-height:36px;font-size:13px}.recipeFacets .rfSearch input{padding:9px;font-size:14px}.recipeFacets .rfFoot{gap:4px}.recipeFacets .rfMore,.recipeFacets .rfClear{padding:7px 9px}.recipeFacets .rfAdvanced{gap:12px}}
+</style>
+<script id="shared-recipe-filters">
+document.addEventListener('DOMContentLoaded',()=>{
+ 'use strict';
+ if(typeof library67!=='function'||typeof bookShelf!=='function')return;
+ const en=()=>document.documentElement.lang==='en', t=(z,e)=>en()?e:z, all='全部';
+ const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+ const fresh=()=>({c:all,role:all,food:all,topic:all,region:all,q:'',more:false});
+ const w=fresh(), l=fresh();
+ const cuisine=[[all,'All'],['中餐','Chinese'],['日料','Japanese'],['西餐','Western'],['韩餐','Korean'],['东南亚','Southeast Asian']];
+ const roles=[[all,'All'],['凉菜与前菜','Starters','凉菜 / 前菜'],['汤品与汤锅','Soups & hot pots','汤品 / 火锅'],['主菜与热菜','Mains','主菜'],['蔬菜与配菜','Sides & vegetables','蔬菜 / 配菜'],['主食与饭面','Rice, noodles & staples','主食 / 饭面'],['甜点与烘焙','Desserts & baking','甜点 / 烘焙'],['饮料','Drinks'],['其他','Other']];
+ const topics=[[all,'All'],['早餐','Breakfast'],['快餐小吃','Snacks & takeaways'],['户外烧烤','Outdoor BBQ'],['均衡轻食','Lighter meals'],['烘焙','Baking'],['备冻','Freezer prep'],['我的组合','My combinations'],['饭粉面','Rice & noodles'],['配餐','Side dishes']];
+ const ingredients=[[all,'All'],['鸡肉','Chicken'],['牛肉','Beef'],['猪肉','Pork'],['羊肉','Lamb'],['海鲜','Fish & seafood'],['鸡蛋','Eggs'],['豆腐豆制品','Tofu & soy products'],['蔬菜菌菇','Vegetables & mushrooms'],['米饭面食','Rice, noodles & bread']];
+ const ingredientPatterns={'鸡肉':/鸡胸|鸡腿|鸡翅|鸡胗|鸡肉|整鸡|鸡皮|鸡排|鸡柳|仔鸡|鸡块|鸡架|鸡爪/,'牛肉':/牛肉|牛腩|牛里脊|牛排|牛肋|牛腱|牛骨|牛尾|肥牛|牛碎|牛绞|牛筋|牛百叶/,'猪肉':/猪肉|猪里脊|五花肉|排骨|猪排|猪肩|猪颈|猪蹄|猪腰|猪肝|肉末|培根|火腿|叉烧|猪绞|猪碎/,'羊肉':/羊肉|羊排|羊腿|羊肩|羊里脊|羊膻|羊蝎子/,'海鲜':/虾|鱼|鱿鱼|章鱼|蟹|扇贝|生蚝|蛤|龙虾|鲍鱼|青口|墨鱼|海鲜|鳗鱼/,'鸡蛋':/鸡蛋|蛋液|蛋黄|蛋白|鹌鹑蛋/,'豆腐豆制品':/豆腐|豆干|腐竹|豆皮|豆泡|豆浆|豆制品/,'蔬菜菌菇':/白菜|生菜|菠菜|油麦菜|菜心|青菜|西兰花|菜花|花椰菜|茄子|西葫芦|南瓜|黄瓜|番茄|西红柿|胡萝卜|土豆|莲藕|香菇|蘑菇|菌菇|金针菇|木耳|豆芽|彩椒|青椒|玉米|韭菜|芹菜|豌豆|四季豆|秋葵|芦笋|罗马生菜|卷心菜|紫甘蓝|空心菜|洋葱/,'米饭面食':/米饭|生米|大米|米粉|河粉|面条|意面|意大利面|通心粉|拉面|面包|吐司|法棍|米线|粉丝|乌冬|面饼|汉堡胚|荞麦面|宽粉/};
+ const ingCache=new Map();
+ function hasIngredient(d,k){
+  if(k===all)return true;
+  const key=d+'|'+k;if(ingCache.has(key))return ingCache.get(key);
+  const re=ingredientPatterns[k], ns=(ordered[d]||[]).map(i=>catalog[i]?.name||'').filter(n=>!(/鱼露|蚝油|虾酱|鸡精|鸡粉|鸡汁|牛油|牛奶|蛋黄酱|鱼粉|鸡汤|牛肉汤|猪骨汤/.test(n)));
+  const title=(names[d]||'').replace(/鱼香|蚝油|鱼露|鸡汁|鸡精|牛油|牛奶/g,'');
+  const hit=!!re&&(re.test(title)||ns.some(n=>re.test(n)));ingCache.set(key,hit);return hit;
+ }
+ function cuisineMatch(d,c){
+  if(c===all)return true;
+  if(window.bbqRecipeIds?.includes(d)){
+   const n=names[d]||'',i=window.bbqRecipeIds.indexOf(d);
+   if(c==='韩餐')return /韩式/.test(n);
+   if(c==='中餐')return i>=12&&i<25||[0,1,2,3].includes(i);
+   if(c==='西餐')return [4,7,8,9,10,11,25].includes(i);
+   return false;
+  }
+  return libraryCuisine67(d,c);
+ }
+ function topicMatch(d,k){
+  if(k===all)return true;
+  if(k==='均衡轻食')return lightFilter68(d);
+  if(k==='配餐')return libraryCuisine67(d,'配餐')||cardRole64(d,all)==='蔬菜与配菜';
+  if(k==='快餐小吃')return libraryCuisine67(d,k)||/炸鸡|鸡翅|汉堡|薯条|洋葱圈/.test(names[d]||'');
+  return libraryCuisine67(d,k);
+ }
+ const subByCuisine={'中餐':[['川菜','Sichuan'],['东北菜','Northeastern Chinese'],['粤菜','Cantonese'],['美式中餐','Chinese-American']], '日料':[['寿司','Sushi']], '西餐':[['意面','Pasta']], '韩餐':[['汤饭','Soup & rice'],['拌饭与主食','Rice & staples'],['锅物','Hot pots'],['肉菜','Meat dishes'],['街头小吃','Street food'],['韩式炸鸡','Korean fried chicken']]};
+ function suboptions(s){
+  let rows=subByCuisine[s.c]||[];
+  if(s.topic==='快餐小吃')rows=[...rows,['炸鸡','Fried chicken'],['汉堡','Burgers'],['薯类','Potato snacks'],['其他小吃','Other snacks']];
+  if(s.role==='蔬菜与配菜')rows=[...rows,['清爽快炒','Quick stir-fries'],['香辣下饭','Spicy vegetable dishes'],['凉拌','Cold dressed vegetables'],['蒸烤及其他','Steamed, roasted & other']];
+  if(s.topic==='烘焙')rows=[...rows,['奶油夹心蛋糕','Layer cakes'],['水果蛋糕','Fruit cakes'],['蛋糕与甜点','Cakes & desserts'],['面包与酥皮','Bread & pastry']];
+  return rows.length?[[all,'All'],...new Map(rows.map(x=>[x[0],x])).values()]:[];
+ }
+ function subMatch(d,s){
+  const k=s.region;if(k===all)return true;
+  const vegetableStyles=['清爽快炒','香辣下饭','凉拌','蒸烤及其他'];
+  if(vegetableStyles.includes(k)){const idx=vegetableStyles.indexOf(k);return [[0,1,2,3,16,17,19,12],[4,5,6,7,20,21,22,23],[8,9,10,11,24,25,26,27,29],[13,14,15,18,28,30,31]][idx].includes(vegIds.indexOf(d));}
+  if(['川菜','东北菜','粤菜','美式中餐','寿司','意面'].includes(k))return libraryCuisine67(d,k);
+  if(s.topic==='快餐小吃'){const row=localGroups[13]?.find(x=>x[0]===k);if(row)return row[1].includes(d)||(k==='汉堡'&&isBurger64(d))||(k==='炸鸡'&&crispIds.includes(d));}
+  if(s.topic==='烘焙'&&cardRole64(d,'烘焙')===k)return true;
+  const row=localGroups[5]?.find(x=>x[0]===k);return !!row&&(row[1].includes(d)||k==='拌饭与主食'&&koreanCategory64(d)==='石锅饭与饭面');
+ }
+ function match(d,s){
+  return cuisineMatch(d,s.c)&&(s.role===all||cardRole64(d,all)===s.role)&&topicMatch(d,s.topic)&&subMatch(d,s)&&hasIngredient(d,s.food)&&librarySearch67(d,s.q);
+ }
+ const oldNow=dishesNow;
+ dishesNow=function(){const previous=word;word='';try{return oldNow().filter(d=>recipes[d]&&names[d]&&match(d,{...w,q:w.q||previous}))}finally{word=previous}};
+ const oldResults=libraryResults67;
+ libraryResults67=function(s=libraryState67){return oldResults(s).filter(d=>match(d,{...l,q:s.q||l.q}))};
+ // Preserve programmatic navigation and the original filter controls.
+ const oldResetBook=resetBook;
+ resetBook=function(k=0){Object.assign(w,fresh());if(k&&areas[k]){const v=areas[k];if(cuisine.some(x=>x[0]===v))w.c=v;else if(v==='川菜'){w.c='中餐';w.region=v}else if(v==='海鲜')w.food=v;else if(v==='蔬菜')w.role='蔬菜与配菜';else if(v==='甜点')w.role='甜点与烘焙';else if(v==='饮料')w.role=v;else if(topics.some(x=>x[0]===v))w.topic=v}return oldResetBook(k)};
+ const oldLibReset=libraryReset67;libraryReset67=function(){Object.assign(l,fresh());return oldLibReset()};
+ const oldOpenLibrary=openLibrary67;openLibrary67=function(...a){Object.assign(l,fresh());return oldOpenLibrary(...a)};
+ const oldLight=openLightLibrary68;openLightLibrary68=function(){Object.assign(l,fresh(),{topic:'均衡轻食',more:true});return oldLight()};
+ const modeRows=[['0','常规菜谱','All available'],['1','想学','Want to learn'],['4','特别喜欢','Favourites'],['2','偶尔尝鲜','Occasional'],['3','确实不吃','Avoided']];
+ const methodEN={'握寿司':'Nigiri','卷寿司':'Sushi rolls','军舰':'Gunkan','手卷':'Hand rolls','油炸':'Deep-fried','炙烤':'Torched','无油炸':'No deep frying','25 分钟内':'Up to 25 min','45 分钟内':'Up to 45 min','厨具齐全':'Equipment ready','全部备齐':'All ready','已练过':'Practised','竹帘':'Sushi mat','深锅':'Deep pot','喷枪':'Kitchen torch'};
+ window.rfSet=(where,k,v)=>{
+  const s=where==='w'?w:l;
+  if(!Object.hasOwn(s,k))return;
+  s[k]=v;
+  if(k==='c'||k==='topic'||k==='role')s.region=all;
+  if(where==='w'){area=0;family=-1;localKind=vegMode=0;rollFilter='';word=s.q;filtersOpen=false}
+  else{libraryState67.c=all;libraryState67.role=all;libraryState67.q=s.q;libraryState67.group=-1}
+  if(k==='food'||k==='region')s.more=true;
+  if(where==='l'&&s.topic==='均衡轻食')libraryState67.c='减脂餐';
+  render();
+ };
+ window.rfToggle=where=>{const s=where==='w'?w:l;s.more=!s.more;render()};
+ window.rfReset=where=>{if(where==='w')resetBook();else{Object.assign(l,fresh());Object.assign(libraryState67,{q:'',c:all,role:all,group:-1,tools:false,light:false});render()}};
+ window.rfOld=(key,v)=>{if(key==='mode')dishMode=Number(v);else selections[Number(key)]=v;family=-1;render()};
+ function row(where,s,k,label,rows){
+   return '<div class="rfRow"><b>'+esc(label)+'</b><div class="rfChips" role="group" aria-label="'+esc(label)+'">'+rows.map(([v,e,z])=>'<button type="button" class="rfChip" aria-pressed="'+(s[k]===v)+'" onclick="rfSet(\''+where+'\',\''+k+'\',\''+esc(v)+'\')">'+esc(t(z||v,e))+'</button>').join('')+'</div></div>';
+ }
+ function oldSelect(i,label){
+  return '<label>'+esc(label)+' <select aria-label="'+esc(label)+'" onchange="rfOld(\''+i+'\',this.value)"><option value="">'+esc(t('不限','Any'))+'</option>'+catalogFilters[i].slice(1).map(v=>'<option value="'+esc(v)+'" '+(selections[i]===v?'selected':'')+'>'+esc(t(v,methodEN[v]||v))+'</option>').join('')+'</select></label>';
+ }
+ function panel(where){
+  const isW=where==='w',s=isW?w:l;
+  const q=isW?(w.q||word):(l.q||libraryState67.q);s.q=q;
+  const selected=[s.c,s.role,s.food,s.topic,s.region].filter(x=>x!==all).length+(q?1:0);
+  const count=isW?dishesNow().length:libraryResults67().length;
+  const legacy=isW?'<div class="rfLegacy"><label>'+t('个人偏好','Preferences')+' <select onchange="rfOld(\'mode\',this.value)">'+modeRows.map(([v,z,e])=>'<option value="'+v+'" '+(dishMode===+v?'selected':'')+'>'+t(z,e)+'</option>').join('')+'</select></label>'+oldSelect(1,t('烹饪方法','Cooking method'))+oldSelect(2,t('时间','Time'))+oldSelect(3,t('厨具与准备','Equipment & prep'))+'</div>':'<div class="rfLegacy"><label><input type="checkbox" '+(libraryState67.tools?'checked':'')+' onchange="librarySet67(\'tools\',this.checked)"> '+t('仅看厨具齐全','Equipment ready only')+'</label><label><input type="checkbox" '+(libraryState67.light?'checked':'')+' onchange="librarySet67(\'light\',this.checked)"> '+t('仅看均衡轻食','Lighter meals only')+'</label></div>';
+  return '<section class="recipeFacets" aria-label="'+t('菜谱筛选','Recipe filters')+'"><form class="rfSearch" onsubmit="event.preventDefault();rfSet(\''+where+'\',\'q\',this.elements.q.value.trim())"><input name="q" type="search" value="'+esc(q)+'" aria-label="'+t('搜索菜谱','Search recipes')+'" placeholder="'+t('搜索菜名、食材或英文','Search dishes or ingredients')+'"><button class="secondary">'+t('搜索','Search')+'</button></form>'+row(where,s,'c',t('菜系','Cuisine'),cuisine)+row(where,s,'role',t('菜品类别','Course'),roles)+row(where,s,'topic',t('场景 / 专题','Occasion / collection'),s.more?topics:topics.filter(([k])=>[all,'早餐','快餐小吃','户外烧烤','均衡轻食','我的组合',s.topic].includes(k)))+
+   (s.more?'<div class="rfAdvanced">'+row(where,s,'food',t('食材','Ingredient'),ingredients)+(suboptions(s).length?row(where,s,'region',t('细分类','Subcategory'),suboptions(s)):'')+legacy+'</div>':(suboptions(s).length?row(where,s,'region',t('细分类','Subcategory'),suboptions(s)):''))+
+   '<div class="rfFoot"><span class="rfCount" aria-live="polite">'+t(count+' 道配方',count+' recipes')+(selected?t(' · '+selected+' 项条件',' · '+selected+' filters'):'')+'</span><button type="button" class="secondary rfMore" aria-expanded="'+s.more+'" onclick="rfToggle(\''+where+'\')">'+(s.more?t('收起更多筛选','Fewer filters'):t('食材、场景与更多筛选','Ingredients, occasions & more'))+'</button><button type="button" class="rfClear" onclick="rfReset(\''+where+'\')">'+t('清除筛选','Clear filters')+'</button></div></section>';
+ }
+ const oldShelf=bookShelf;
+ bookShelf=function(m){
+  let html=oldShelf(m);
+  if(family<0){
+   html=html.replace(/<div class="areaTabs">[\s\S]*?<\/div>/,()=>panel('w'));
+   // The original category subnavigation is superseded by the shared panel.
+   html=html.replace(/<div class="subCuisine69">[\s\S]*?<\/div>/,'');
+   if(w.topic==='快餐小吃'&&area!==13)html=html.replace(/<div class="customEntries73">/,'<div class="customEntries73">'+fbtn(t('餐厅风味蘸酱 · 自制','Restaurant-style sauces'),'openSauce51()'));
+  }
+  return html;
+ };
+ const oldLibrary=library67;
+ library67=function(){return oldLibrary().replace(/<div class="librarySearchRow67">[\s\S]*?(?=<p class="libraryHint67">)/,()=>panel('l'))};
+ // Prevent unrelated custom-builder shortcuts from appearing in a narrow filter.
+ const lastRender=render;
+ render=function(...a){
+  const result=lastRender.apply(this,a);
+  if(view===0&&family<0){
+   const entries=document.querySelector('.freeWeek73 .customEntries73');
+   if(entries){const ds=dishesNow();for(const b of entries.querySelectorAll('button.makeRoll')){
+    const act=b.getAttribute('onclick')||'';
+    if(act.includes('startBowl'))b.hidden=!ds.some(d=>noodle(d)||bowlIds.includes(d));
+    if(act.includes('startMix'))b.hidden=!ds.some(d=>isSushi(d));
+   }}
+  }
+  return result;
+ };
+ render();
+});
+</script>
+
 </html>
