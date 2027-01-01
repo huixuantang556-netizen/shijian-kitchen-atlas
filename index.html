@@ -199,7 +199,7 @@ main .wayTools button{display:block;text-align:left;width:100%;padding:9px 7px;b
 main .wayTools button:hover,main .mealRoutes>button:hover,main .mealRoutes .wayMore[aria-expanded=true]{background:#eaf0e6}
 main .wayTools small{display:block;font:400 13px/1.45 system-ui;color:#69685e;margin-top:2px}
 main .wayTools button:disabled{opacity:.63;cursor:default}
-main .wayTools[hidden],main .areaTabs>button.wayFolded,main .shelfTop>.customEntries73.wayFolded{display:none!important}
+main .wayTools[hidden],main .areaTabs>button.wayFolded,main .customEntries73.wayFolded{display:none!important}
 main .weekWork73 .areaTabs .wayExpand{font-weight:600;font-size:13px;min-height:36px;border:0;background:transparent;padding:5px 9px}
 main .weekWork73 .areaTabs{justify-content:flex-start;display:flex;gap:4px 8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 main .weekWork73 .areaTabs>button{min-height:36px}
@@ -263,7 +263,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  function categories(tabs){
   const items=[...tabs.querySelectorAll('button')];if(items.length<6)return;
-  const custom=tabs.parentElement.querySelector('.customEntries73');
+  const custom=tabs.closest('.freeWeek73')?.querySelector('.customEntries73');
   const extra=items.filter((b,i)=>i>=5&&!b.classList.contains('spot'));
   const expand=make('button','wayExpand');tabs.append(expand);tabs.dataset.simplified='yes';
   function change(open){expand.setAttribute('aria-expanded',String(open));expand.textContent=open?t('收起分类','Show fewer'):t('全部分类与自选搭配','All categories & custom dishes');extra.forEach(b=>b.classList.toggle('wayFolded',!open));custom?.classList.toggle('wayFolded',!open)}
